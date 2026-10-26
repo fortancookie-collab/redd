@@ -1,0 +1,4 @@
+# Guardar siempre con saltos de línea de Linux (el servidor compila en Linux).
+* text=auto eol=lf
+*.png binary
+*.ico binary
