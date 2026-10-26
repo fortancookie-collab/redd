@@ -1,0 +1,59 @@
+@import "tailwindcss";
+
+@theme inline {
+  --font-sans: var(--font-geist-sans), "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei",
+    "Noto Sans SC", system-ui, sans-serif;
+
+  /* Naranja de marca (estilo marketplace chino) */
+  --color-brand-50: #fff4ec;
+  --color-brand-100: #ffe4d1;
+  --color-brand-200: #ffc5a1;
+  --color-brand-400: #ff7a33;
+  --color-brand-500: #ff5000;
+  --color-brand-600: #e64500;
+  --color-brand-700: #bf3900;
+
+  /* Verde de "listo" / verificado */
+  --color-success: #07c160;
+  --color-success-dark: #06a852;
+
+  /* WhatsApp: verde oscuro para que el texto blanco se lea bien (contraste 5:1) */
+  --color-whatsapp: #0b8043;
+  --color-whatsapp-dark: #096b38;
+
+  --color-ink: #1f1f1f;
+  --color-muted: #6b6b6b;
+  --color-line: #ececec;
+  --color-surface: #f5f5f5;
+}
+
+:root {
+  color-scheme: light;
+}
+
+html {
+  -webkit-tap-highlight-color: transparent;
+}
+
+body {
+  background: var(--color-surface);
+  color: var(--color-ink);
+}
+
+/* Oculta la barra de desplazamiento en carruseles horizontales */
+.no-scrollbar {
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+/* Espacio para la barra inferior en celulares */
+.pb-safe {
+  padding-bottom: calc(4rem + env(safe-area-inset-bottom));
+}
+@media (min-width: 768px) {
+  .pb-safe {
+    padding-bottom: 0;
+  }
+}
