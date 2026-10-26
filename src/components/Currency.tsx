@@ -18,7 +18,8 @@ const CurrencyContext = createContext<CurrencyState | null>(null);
 
 export function CurrencyProvider({ rates, children }: { rates: Rates; children: ReactNode }) {
   const { locale } = useI18n();
-  const [stored, setStored] = useLocalState<CurrencyCode | null>("vt:currency", null);
+  // Clave nueva: así se olvidan las monedas elegidas antes y todos arrancan en soles.
+  const [stored, setStored] = useLocalState<CurrencyCode | null>("vt:currency-v2", null);
   // Siempre arranca en soles; el visitante puede elegir otra en el menú del globo.
   const currency: CurrencyCode = isCurrency(stored) ? stored : defaultCurrency;
 
