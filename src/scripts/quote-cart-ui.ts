@@ -36,34 +36,57 @@ function formatTotalsLine(items: QuoteCartItem[]): string {
   return `${models} ${modelWord} · ${boxes} ${boxWord}${pcsPart}`;
 }
 
-function lookupProductMeta(rawCode: string, datalist?: HTMLDataListElement | null) {
-  const code = rawCode.trim().toUpperCase();
+interface ComboSeedItem {
+  code: string;
+  name: string;
+  pcs?: number | null;
+  thumb?: string;
+}
+
+const normSearch = (s: string) =>
+  s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+
+function getSeedItems(box: HTMLElement): ComboSeedItem[] {
+  const script = box.querySelector<HTMLScriptElement>('script[data-cc-seed]');
+  if (!script?.textContent) return [];
+  try {
+    const parsed = JSON.parse(script.textContent);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+function getPool(seedItems: ComboSeedItem[]): ComboSeedItem[] {
   const live = window.__REDD?.PRODUCTS ?? window.__REDD?.SEED ?? [];
-  const found = live.find((p) => p.code.toUpperCase() === code);
+  if (live.length > 0) {
+    return live.map((p) => ({
+      code: p.code,
+      name: p.name || '',
+      pcs: p.pcs ?? null,
+      thumb:
+        p.thumbUrl ||
+        p.thumbPath ||
+        p.imageUrl ||
+        p.imagePath ||
+        withBase(`/img/${p.code}-s.webp`),
+    }));
+  }
+  return seedItems;
+}
+
+function lookupProductMeta(rawCode: string, seedItems: ComboSeedItem[]) {
+  const code = rawCode.trim().toUpperCase();
+  const pool = getPool(seedItems);
+  const found = pool.find((p) => p.code.toUpperCase() === code);
   if (found) {
     return {
       code: found.code,
       name: found.name || '',
       pcs: found.pcs ?? null,
-      thumb:
-        found.thumbUrl ||
-        found.thumbPath ||
-        found.imageUrl ||
-        found.imagePath ||
-        withBase(`/img/${found.code}-s.webp`),
+      thumb: found.thumb || '',
     };
   }
-
-  if (datalist) {
-    const opt = Array.from(datalist.options).find((o) => o.value.toUpperCase() === code);
-    if (opt) {
-      const label = opt.textContent || '';
-      const sep = label.indexOf('·');
-      const name = sep >= 0 ? label.slice(sep + 1).trim() : '';
-      return { code, name, pcs: null, thumb: '' };
-    }
-  }
-
   return { code, name: '', pcs: null, thumb: '' };
 }
 
@@ -385,7 +408,127 @@ export function initQuoteCartUI(): void {
     const minusBtn = box.querySelector<HTMLButtonElement>('[data-cc-qty-minus]');
     const plusBtn = box.querySelector<HTMLButtonElement>('[data-cc-qty-plus]');
     const input = form?.querySelector<HTMLInputElement>('input[name="model"]');
-    const datalist = form?.querySelector<HTMLDataListElement>('datalist[data-cq-codes]');
+    const suggestEl = box.querySelector<HTMLElement>('[data-cc-suggest]');
+    const seedItems = getSeedItems(box);
+
+    let activeIndex = -1;
+    let visibleOptions: ComboSeedItem[] = [];
+
+    const closeSuggest = () => {
+      if (!suggestEl || !input) return;
+      suggestEl.hidden = true;
+      input.setAttribute('aria-expanded', 'false');
+      activeIndex = -1;
+    };
+
+    const setActive = (nextIdx: number) => {
+      if (!suggestEl) return;
+      const btns = Array.from(suggestEl.querySelectorAll<HTMLButtonElement>('.cc-opt'));
+      if (!btns.length) return;
+      activeIndex = (nextIdx + btns.length) % btns.length;
+      btns.forEach((b, i) => {
+        const isAct = i === activeIndex;
+        b.classList.toggle('is-active', isAct);
+        b.setAttribute('aria-selected', String(isAct));
+        if (isAct) b.scrollIntoView({ block: 'nearest' });
+      });
+    };
+
+    const renderSuggest = () => {
+      if (!suggestEl || !input) return;
+      const lang = getLang();
+      const q = normSearch(input.value.trim());
+      const pool = getPool(seedItems);
+
+      if (!q) {
+        visibleOptions = pool.slice(0, 6);
+      } else {
+        visibleOptions = pool
+          .filter((p) => {
+            const locName = translateProductText(p.name, lang);
+            return normSearch(`${p.code} ${p.name} ${locName}`).includes(q);
+          })
+          .slice(0, 8);
+      }
+
+      activeIndex = -1;
+      if (!visibleOptions.length) {
+        suggestEl.innerHTML = `<div class="cc-opt-empty">${esc(lang === 'en' ? 'No matching models' : 'Sin coincidencias')}</div>`;
+      } else {
+        suggestEl.innerHTML = visibleOptions
+          .map((it) => {
+            const locName = it.name ? translateProductText(it.name, lang) : '';
+            const thumbHtml = it.thumb
+              ? `<img src="${esc(it.thumb)}" alt="" width="38" height="38" loading="lazy" />`
+              : `<span class="cc-opt-fb">${esc(it.code.slice(0, 2))}</span>`;
+            const pcsHtml = it.pcs && it.pcs > 0 ? `<span class="cc-opt-pcs">${it.pcs} PCS</span>` : '';
+            return `
+              <button
+                type="button"
+                class="cc-opt"
+                role="option"
+                aria-selected="false"
+                data-pick-code="${esc(it.code)}"
+              >
+                <span class="cc-opt-thumb">${thumbHtml}</span>
+                <span class="cc-opt-txt">
+                  <b class="cc-opt-code">${esc(it.code)}</b>
+                  ${locName ? `<span class="cc-opt-name">${esc(locName)}</span>` : ''}
+                </span>
+                ${pcsHtml}
+              </button>
+            `;
+          })
+          .join('');
+      }
+
+      suggestEl.hidden = false;
+      input.setAttribute('aria-expanded', 'true');
+    };
+
+    input?.addEventListener('focus', renderSuggest);
+    input?.addEventListener('input', renderSuggest);
+    input?.addEventListener('keydown', (e) => {
+      if (!suggestEl || suggestEl.hidden) {
+        if (e.key === 'ArrowDown') {
+          e.preventDefault();
+          renderSuggest();
+          setActive(0);
+        }
+        return;
+      }
+      if (e.key === 'ArrowDown') {
+        e.preventDefault();
+        setActive(activeIndex + 1);
+      } else if (e.key === 'ArrowUp') {
+        e.preventDefault();
+        setActive(activeIndex - 1);
+      } else if (e.key === 'Escape') {
+        e.preventDefault();
+        closeSuggest();
+      } else if (e.key === 'Enter' && activeIndex >= 0 && visibleOptions[activeIndex]) {
+        e.preventDefault();
+        input.value = visibleOptions[activeIndex].code;
+        closeSuggest();
+      }
+    });
+
+    suggestEl?.addEventListener('mousedown', (e) => {
+      // Evitar blur antes de leer el clic
+      const opt = (e.target as HTMLElement).closest<HTMLButtonElement>('.cc-opt[data-pick-code]');
+      if (!opt) return;
+      e.preventDefault();
+      if (input) input.value = opt.dataset.pickCode || '';
+      closeSuggest();
+    });
+
+    document.addEventListener('click', (e) => {
+      if (!box.contains(e.target as Node)) closeSuggest();
+    });
+
+    window.addEventListener('redd:langchange', () => {
+      if (suggestEl && !suggestEl.hidden) renderSuggest();
+    });
 
     let pendingQty = 1;
     const syncQty = () => {
@@ -407,7 +550,8 @@ export function initQuoteCartUI(): void {
         input?.focus();
         return;
       }
-      const meta = lookupProductMeta(raw, datalist);
+      closeSuggest();
+      const meta = lookupProductMeta(raw, seedItems);
       addToCart(meta, pendingQty);
       showCartToast(meta.code);
       if (input) input.value = '';

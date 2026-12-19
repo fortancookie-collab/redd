@@ -1,5 +1,6 @@
 ---
 import { HEX, generalMsg, list } from '../lib/catalog';
+import { withBase } from '../lib/url';
 import { waLink } from '../config';
 
 interface Props {
@@ -10,22 +11,30 @@ interface Props {
 const { variant = 'home', idPrefix = 'cq' } = Astro.props;
 const isCat = variant === 'cat';
 const modelInputId = `${idPrefix}-model`;
-const codesListId = `${idPrefix}-codes`;
+const listboxId = `${idPrefix}-listbox`;
 const browseHref = isCat ? '#q' : '#categorias';
+const seedMini = list.map((p) => ({
+  code: p.code,
+  name: p.name,
+  pcs: p.pcs ?? null,
+  thumb: withBase(`/img/${p.code}-s.webp`),
+}));
 ---
 
 <section class="closing-section" id="contacto" aria-labelledby="closeTitle">
   <div class="wrap">
     <div class="closing-card">
-      <svg class="closing-hex" viewBox="-4 -4 108 98" aria-hidden="true">
-        <polygon
-          points={HEX}
-          fill="currentColor"
-          stroke="currentColor"
-          stroke-width="6"
-          stroke-linejoin="round"
-        />
-      </svg>
+      <span class="closing-bg" aria-hidden="true">
+        <svg class="closing-hex" viewBox="-4 -4 108 98">
+          <polygon
+            points={HEX}
+            fill="currentColor"
+            stroke="currentColor"
+            stroke-width="6"
+            stroke-linejoin="round"
+          />
+        </svg>
+      </span>
 
       <div class="closing-copy">
         <span class="closing-eyebrow">
@@ -81,21 +90,23 @@ const browseHref = isCat ? '#q' : '#categorias';
           <form class="cq-form" data-cc-quickadd novalidate>
             <div class="cq-field">
               <label for={modelInputId} data-i18n="close.modelLabel">Modelo o producto</label>
-              <input
-                id={modelInputId}
-                name="model"
-                type="text"
-                list={codesListId}
-                placeholder="Ej. RD-6146C o cargador turbo"
-                data-i18n-placeholder="close.modelPh"
-                autocomplete="off"
-                required
-              />
-              <datalist id={codesListId} data-cq-codes>
-                {list.map((p) => (
-                  <option value={p.code}>{`${p.code} · ${p.name}`}</option>
-                ))}
-              </datalist>
+              <div class="cc-combo" data-cc-combo>
+                <input
+                  id={modelInputId}
+                  name="model"
+                  type="text"
+                  placeholder="Ej. RD-6146C o cargador turbo"
+                  data-i18n-placeholder="close.modelPh"
+                  autocomplete="off"
+                  role="combobox"
+                  aria-autocomplete="list"
+                  aria-expanded="false"
+                  aria-controls={listboxId}
+                  required
+                />
+                <div class="cc-suggest" id={listboxId} role="listbox" data-cc-suggest hidden></div>
+              </div>
+              <script type="application/json" data-cc-seed set:html={JSON.stringify(seedMini)} />
             </div>
 
             <div class="cc-quickadd-row">

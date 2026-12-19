@@ -123,15 +123,6 @@ const syncDynamicNav = async () => {
       refreshQuoteCartUI();
     }
 
-    if (products.length) {
-      const optionsHtml = products
-        .map((p) => `<option value="${esc(p.code)}">${esc(p.code)} · ${esc(p.name)}</option>`)
-        .join('');
-      document.querySelectorAll<HTMLDataListElement>('datalist[data-cq-codes]').forEach((dl) => {
-        dl.innerHTML = optionsHtml;
-      });
-    }
-
     const counts = new Map<string, number>();
     for (const p of products) {
       counts.set(p.cat, (counts.get(p.cat) ?? 0) + 1);
