@@ -1,4 +1,4 @@
-import migration0002Sql from '../../supabase/migrations/0002_cms_categories_tags_layout.sql?raw';
+import migration0002Sql from '../../supabase/migrations/20260418000002_cms_categories_tags_layout.sql?raw';
 import {
   CARD_BLOCK_LABEL,
   DEFAULT_SITE_SETTINGS,
@@ -138,7 +138,7 @@ $('#copySqlBtn').addEventListener('click', async () => {
     await navigator.clipboard.writeText(migration0002Sql);
     toast('SQL copiado. Pégalo en Supabase → SQL Editor → Run.');
   } catch {
-    toast('No se pudo copiar automáticamente; abre supabase/migrations/0002_cms_categories_tags_layout.sql', true);
+    toast('No se pudo copiar automáticamente; abre supabase/migrations/20260418000002_cms_categories_tags_layout.sql', true);
   }
 });
 

@@ -14,7 +14,7 @@ El sitio **REDD** ya está preparado para trabajar con **Supabase** (Postgres + 
 
 ## Paso 2 · Crear tablas, RLS y bucket de imágenes
 
-Ejecuta el archivo [0001_initial_schema.sql](file:///supabase/migrations/0001_initial_schema.sql) en el **SQL Editor** de tu proyecto `redd` en Supabase.
+Ejecuta el archivo [20260418000001_initial_schema.sql](file:///supabase/migrations/20260418000001_initial_schema.sql) en el **SQL Editor** de tu proyecto `redd` en Supabase (o automatiza todas las migraciones con GitHub Actions como se indica abajo).
 
 Esto crea:
 - **`public.products`** → Catálogo completo (`code`, `name`, `specs`, `category`, `pcs`, `price_usd`, `show_price_public`, `in_stock`, `is_new`, `active`, etc.).
@@ -66,3 +66,15 @@ npm.cmd run seed:supabase
 ```
 
 Esto sube las imágenes `.webp` de `public/img/` al bucket **`product-images`** e inserta/actualiza los productos de `src/data/products.json` en `public.products` (manteniendo **Cotizar por WhatsApp** sin precios públicos por defecto).
+
+---
+
+## Automatizar migraciones con GitHub Actions (sin copiar SQL a mano)
+
+El repositorio incluye el workflow [`.github/workflows/supabase-migrations.yml`](file:///.github/workflows/supabase-migrations.yml), que aplica automáticamente cualquier nueva migración en `supabase/migrations/` al hacer push a `main`.
+
+1. En **Supabase Dashboard** → botón **Connect** → pestaña **Connection string** → selecciona **Session pooler** (URI) y copia el enlace reemplazando `[YOUR-PASSWORD]` por la contraseña de tu base de datos.
+2. En **GitHub** → tu repositorio → **Settings → Secrets and variables → Actions → New repository secret**:
+   - **Name:** `SUPABASE_DB_URL`
+   - **Secret:** la URI copiada (nunca la subas al código ni al chat).
+3. A partir de ahí, cada nueva migración en `supabase/migrations/` se aplicará sola (y puedes ejecutarla manualmente desde **Actions → Deploy Supabase Migrations → Run workflow**).
