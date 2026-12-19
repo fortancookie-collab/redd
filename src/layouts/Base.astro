@@ -1,0 +1,100 @@
+---
+import '../styles/global.css';
+import { SECTIONS, byCat, generalMsg } from '../lib/catalog';
+import { withBase } from '../lib/url';
+import { waLink } from '../config';
+
+interface Props {
+  title: string;
+  description: string;
+  active?: string;
+  preload?: string;
+}
+const { title, description, active, preload } = Astro.props;
+---
+
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <meta name="theme-color" content="#ffffff" />
+    <link rel="icon" type="image/svg+xml" href={withBase('/logo.svg')} />
+    {preload && <link rel="preload" as="image" href={preload} />}
+  </head>
+  <body>
+    <a class="sr-only" href="#main" data-i18n="nav.skip">Ir al contenido</a>
+
+    <header class="site-header" id="top">
+      <div class="wrap">
+        <a class="brand" href={withBase('/')} aria-label="REDD, inicio">
+          <img class="brand-mark" src={withBase('/logo.svg')} alt="" width="40" height="40" />
+          <span class="brand-word"><b>REDD</b></span>
+        </a>
+        <nav class="nav" aria-label="Principal">
+          <a class="nav-link" href={withBase('/')} aria-current={active === 'inicio' ? 'page' : undefined} data-i18n="nav.home">Inicio</a>
+          <div class="nav-drop" data-nav-drop>
+            <button
+              type="button"
+              class="nav-link nav-drop-btn"
+              aria-expanded="false"
+              aria-haspopup="true"
+              aria-current={active && active !== 'inicio' ? 'page' : undefined}
+            >
+              <span data-i18n="nav.categories">Categorías</span>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+            </button>
+            <div class="nav-menu" role="menu">
+              {SECTIONS.map((s) => (
+                <a
+                  class="nav-menu-item"
+                  role="menuitem"
+                  href={withBase(`/${s.id}/`)}
+                  aria-current={active === s.id ? 'page' : undefined}
+                >
+                  <span class="nav-menu-txt">
+                    <b data-i18n={`cat.${s.id}.label`}>{s.label}</b>
+                    <small data-i18n={`cat.${s.id}.blurb`}>{s.blurb}</small>
+                  </span>
+                  <span class="nav-menu-count">{byCat(s.id).length}</span>
+                </a>
+              ))}
+            </div>
+          </div>
+          <a class="nav-link" href="#contacto" data-i18n="nav.contact">Contáctanos</a>
+        </nav>
+        <div class="header-actions">
+          <div class="lang-switch" role="group" aria-label="Idioma / Language">
+            <button type="button" data-set-lang="es" aria-pressed="true">ES</button>
+            <button type="button" data-set-lang="en" aria-pressed="false">EN</button>
+          </div>
+          <a class="btn btn-red" data-wa-general href={waLink(generalMsg)} target="_blank" rel="noopener">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/></svg>
+            WhatsApp
+          </a>
+        </div>
+      </div>
+    </header>
+
+    <main id="main">
+      <slot />
+    </main>
+
+    <footer class="site-footer">
+      <div class="wrap">
+        <a class="brand" href={withBase('/')} aria-label="Ir al inicio">
+          <img class="brand-mark" src={withBase('/logo.svg')} alt="" width="32" height="32" />
+          <span class="brand-word"><b>REDD</b></span>
+        </a>
+        <span>© {new Date().getFullYear()} REDD · <span data-i18n="footer.rights">Todos los derechos reservados</span></span>
+      </div>
+    </footer>
+
+    <slot name="after" />
+    <script>
+      import '../scripts/i18n-init';
+    </script>
+  </body>
+</html>

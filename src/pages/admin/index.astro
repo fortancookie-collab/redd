@@ -1,0 +1,294 @@
+---
+import '../../styles/admin.css';
+import { toSeedCatalog } from '../../lib/catalog';
+import { withBase } from '../../lib/url';
+import { WHATSAPP_NUMBER } from '../../config';
+
+const seedProducts = toSeedCatalog();
+---
+
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Panel Admin · REDD</title>
+    <meta name="robots" content="noindex, nofollow" />
+    <link rel="icon" type="image/svg+xml" href={withBase('/logo.svg')} />
+  </head>
+  <body>
+    <header class="adm-header">
+      <div class="adm-wrap">
+        <a class="adm-brand" href={withBase('/')}>
+          <img src={withBase('/logo.svg')} alt="" width="36" height="36" />
+          <span class="adm-brand-txt">
+            <b>REDD</b>
+            <span>Panel Admin</span>
+          </span>
+        </a>
+        <div class="adm-header-actions">
+          <span class="mode-pill" id="modePill">Modo Local de Prueba</span>
+          <a class="adm-btn adm-btn-line adm-btn-sm" href={withBase('/')}>Ver catálogo</a>
+          <button class="adm-btn adm-btn-ink adm-btn-sm" type="button" id="logoutBtn" hidden>Cerrar sesión</button>
+        </div>
+      </div>
+    </header>
+
+    <!-- ═════════ AUTH GATE ═════════ -->
+    <section class="adm-gate" id="authGate">
+      <div class="adm-gate-card" id="demoGate" hidden>
+        <img src={withBase('/logo.svg')} alt="" width="44" height="44" />
+        <h1>Panel de Gestión</h1>
+        <p>
+          Administra productos, precios en <strong>USD ($)</strong>, fotos y los clientes potenciales de la lista de Acceso Anticipado.
+        </p>
+        <div class="adm-note-box">
+          <strong>Modo Local de Prueba activo.</strong> Todavía no se detectan <code>PUBLIC_SUPABASE_URL</code> y <code>PUBLIC_SUPABASE_PUBLISHABLE_KEY</code> en <code>.env</code>. Todo lo que pruebes se guarda en este navegador. Cuando conectes tu proyecto <code>redd</code> en Supabase siguiendo <code>SUPABASE_SETUP.md</code>, se activará el login real con Supabase Auth.
+        </div>
+        <button class="adm-btn adm-btn-red" type="button" id="enterDemoBtn">Entrar en Modo Prueba Local</button>
+      </div>
+
+      <div class="adm-gate-card" id="loginGate" hidden>
+        <img src={withBase('/logo.svg')} alt="" width="44" height="44" />
+        <h1>Iniciar sesión</h1>
+        <p>Acceso exclusivo para administradores (Supabase Auth).</p>
+        <form class="adm-form-stack" id="loginForm" novalidate>
+          <div class="adm-field">
+            <label for="loginEmail">Correo electrónico</label>
+            <input id="loginEmail" name="email" type="email" autocomplete="username" required />
+          </div>
+          <div class="adm-field">
+            <label for="loginPassword">Contraseña</label>
+            <input id="loginPassword" name="password" type="password" autocomplete="current-password" required />
+          </div>
+          <p class="adm-err" id="loginError" hidden></p>
+          <button class="adm-btn adm-btn-red" type="submit" id="loginSubmit">Entrar al panel</button>
+        </form>
+      </div>
+    </section>
+
+    <!-- ═════════ DASHBOARD ═════════ -->
+    <main class="adm-wrap adm-main" id="dashboard" hidden>
+      <div class="adm-demo-banner" id="demoBanner" hidden>
+        <span><strong>Modo Local de Prueba:</strong> los cambios se guardan solo en este navegador hasta conectar tu proyecto de Supabase (ver <code>SUPABASE_SETUP.md</code>).</span>
+        <button class="adm-btn adm-btn-line adm-btn-sm" type="button" id="resetDemoBtn">Restaurar datos demo</button>
+      </div>
+
+      <section class="adm-kpis" aria-label="Resumen">
+        <div class="kpi-card">
+          <span>Productos activos</span>
+          <b id="kpiProducts">0</b>
+        </div>
+        <div class="kpi-card">
+          <span>Nuevos ingresos</span>
+          <b id="kpiNew">0</b>
+        </div>
+        <div class="kpi-card">
+          <span>Sin stock</span>
+          <b id="kpiOut">0</b>
+        </div>
+        <div class="kpi-card is-accent">
+          <span>Leads (nuevos / total)</span>
+          <b id="kpiLeads">0 / 0</b>
+        </div>
+      </section>
+
+      <div class="adm-tabs" role="tablist" aria-label="Secciones de administración">
+        <button class="adm-tab" type="button" role="tab" id="tabProducts" aria-controls="panelProducts" aria-selected="true">
+          Catálogo <span class="tab-count" id="tabProdCount">0</span>
+        </button>
+        <button class="adm-tab" type="button" role="tab" id="tabLeads" aria-controls="panelLeads" aria-selected="false">
+          Leads / Lista VIP <span class="tab-count" id="tabLeadCount">0</span>
+        </button>
+      </div>
+
+      <!-- TAB 1: PRODUCTOS -->
+      <section class="adm-panel" id="panelProducts" role="tabpanel" aria-labelledby="tabProducts">
+        <div class="adm-toolbar">
+          <div class="adm-filters">
+            <input class="adm-search" id="prodSearch" type="search" placeholder="Buscar por código o nombre…" />
+            <select class="adm-select" id="prodCatFilter" aria-label="Filtrar por categoría">
+              <option value="all">Todas las categorías</option>
+              <option value="cargadores">Cargadores</option>
+              <option value="cables">Cables</option>
+              <option value="audifonos">Audífonos</option>
+              <option value="otros">Otros</option>
+            </select>
+          </div>
+          <button class="adm-btn adm-btn-red" type="button" id="newProductBtn">+ Nuevo producto</button>
+        </div>
+
+        <div class="adm-table-wrap">
+          <table class="adm-table">
+            <thead>
+              <tr>
+                <th>Foto</th>
+                <th>Código</th>
+                <th>Producto</th>
+                <th>Categoría</th>
+                <th>PCS</th>
+                <th>Precio USD</th>
+                <th>Estado</th>
+                <th>Acciones</th>
+              </tr>
+            </thead>
+            <tbody id="prodTableBody"></tbody>
+          </table>
+        </div>
+        <div class="adm-empty" id="prodEmpty" hidden>
+          <h3>Sin productos que coincidan</h3>
+          <p>Prueba otra búsqueda o crea un nuevo modelo con el botón “+ Nuevo producto”.</p>
+        </div>
+      </section>
+
+      <!-- TAB 2: LEADS -->
+      <section class="adm-panel" id="panelLeads" role="tabpanel" aria-labelledby="tabLeads" hidden>
+        <div class="adm-toolbar">
+          <div class="adm-filters">
+            <input class="adm-search" id="leadSearch" type="search" placeholder="Buscar por nombre, correo, WhatsApp o país…" />
+            <select class="adm-select" id="leadStatusFilter" aria-label="Filtrar por estado">
+              <option value="all">Todos los estados</option>
+              <option value="nuevo">Nuevo</option>
+              <option value="contactado">Contactado</option>
+              <option value="cliente">Cliente</option>
+            </select>
+          </div>
+          <button class="adm-btn adm-btn-ink" type="button" id="exportCsvBtn">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>
+            Exportar CSV
+          </button>
+        </div>
+
+        <div class="adm-table-wrap">
+          <table class="adm-table">
+            <thead>
+              <tr>
+                <th>Fecha</th>
+                <th>Nombre</th>
+                <th>Correo</th>
+                <th>WhatsApp</th>
+                <th>País</th>
+                <th>Origen</th>
+                <th>Estado</th>
+                <th>Acciones</th>
+              </tr>
+            </thead>
+            <tbody id="leadTableBody"></tbody>
+          </table>
+        </div>
+        <div class="adm-empty" id="leadEmpty" hidden>
+          <h3>Todavía no hay leads</h3>
+          <p>Cuando un cliente deje sus datos en Acceso Anticipado o en una búsqueda sin resultado, aparecerá aquí listo para escribirle por WhatsApp.</p>
+        </div>
+      </section>
+    </main>
+
+    <!-- ═════════ MODAL CREAR / EDITAR PRODUCTO ═════════ -->
+    <dialog class="adm-dialog" id="prodDialog" aria-labelledby="prodDialogTitle">
+      <form id="prodForm" novalidate>
+        <div class="adm-dialog-head">
+          <h2 id="prodDialogTitle">Nuevo producto</h2>
+          <button class="adm-btn adm-btn-line adm-btn-sm" type="button" id="prodDialogClose">Cerrar</button>
+        </div>
+        <div class="adm-dialog-body">
+          <div class="adm-upload" id="uploadZone">
+            <img class="adm-upload-preview" id="pfPreview" src={withBase('/logo.svg')} alt="Vista previa del producto" />
+            <div class="adm-upload-info">
+              <strong>Foto del producto</strong>
+              <span>Arrastra una imagen o selecciónala desde tu PC (JPG, PNG o WebP).</span>
+              <input id="pfFile" type="file" accept="image/*" />
+              <span id="pfUploadStatus"></span>
+            </div>
+          </div>
+
+          <div class="adm-grid-2">
+            <div class="adm-field">
+              <label for="pfCode">Código *</label>
+              <input id="pfCode" name="code" type="text" placeholder="Ej. RD-6200PD" required />
+            </div>
+            <div class="adm-field">
+              <label for="pfCat">Categoría *</label>
+              <select id="pfCat" name="cat">
+                <option value="cargadores">Cargadores</option>
+                <option value="cables">Cables</option>
+                <option value="audifonos">Audífonos</option>
+                <option value="otros">Otros</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="adm-field">
+            <label for="pfName">Nombre del modelo *</label>
+            <input id="pfName" name="name" type="text" placeholder="Ej. Cargador turbo PD con cable Tipo C" required />
+          </div>
+
+          <div class="adm-field">
+            <label for="pfSpecs">Especificaciones (separadas por “/” o una por línea)</label>
+            <textarea id="pfSpecs" name="specs" placeholder="45W / PD / Cable Tipo C 1.2m"></textarea>
+          </div>
+
+          <div class="adm-grid-3">
+            <div class="adm-field">
+              <label for="pfPcs">PCS por caja</label>
+              <input id="pfPcs" name="pcs" type="number" min="0" step="1" placeholder="200" />
+            </div>
+            <div class="adm-field">
+              <label for="pfPrice">Precio USD ($)</label>
+              <input id="pfPrice" name="priceUsd" type="number" min="0" step="0.01" placeholder="4.50" />
+            </div>
+            <div class="adm-field">
+              <label for="pfOrder">Orden</label>
+              <input id="pfOrder" name="sortOrder" type="number" step="1" placeholder="0" />
+            </div>
+          </div>
+
+          <div class="adm-checks">
+            <label class="adm-check">
+              <input id="pfStock" type="checkbox" checked />
+              <span>
+                <strong>En stock</strong>
+                <small>Desmárcalo para mostrar “Agotado”.</small>
+              </span>
+            </label>
+            <label class="adm-check">
+              <input id="pfNew" type="checkbox" />
+              <span>
+                <strong>Nuevo ingreso</strong>
+                <small>Muestra la etiqueta roja “NUEVO”.</small>
+              </span>
+            </label>
+            <label class="adm-check">
+              <input id="pfShowPrice" type="checkbox" />
+              <span>
+                <strong>Mostrar precio al público</strong>
+                <small>Por defecto solo se cotiza por WhatsApp.</small>
+              </span>
+            </label>
+            <label class="adm-check">
+              <input id="pfActive" type="checkbox" checked />
+              <span>
+                <strong>Visible en catálogo</strong>
+                <small>Desmárcalo para ocultarlo temporalmente.</small>
+              </span>
+            </label>
+          </div>
+
+          <p class="adm-err" id="pfError" hidden></p>
+        </div>
+        <div class="adm-dialog-foot">
+          <button class="adm-btn adm-btn-line" type="button" id="pfCancel">Cancelar</button>
+          <button class="adm-btn adm-btn-red" type="submit" id="pfSave">Guardar producto</button>
+        </div>
+      </form>
+    </dialog>
+
+    <div class="adm-toast" id="toast" hidden role="status" aria-live="polite"></div>
+
+    <script define:vars={{ SEED: seedProducts, WA: WHATSAPP_NUMBER }}>
+      window.__REDD_ADMIN = { SEED, WA };
+    </script>
+    <script>
+      import '../../scripts/admin';
+    </script>
+  </body>
+</html>

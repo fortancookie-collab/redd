@@ -1,0 +1,560 @@
+[
+ {
+  "code": "RD-6146C",
+  "desc": "CARGADOR TURBO + CABLE TIPOC",
+  "pcs": 200,
+  "cat": "cargadores",
+  "page": 1,
+  "w": 1000,
+  "h": 1000
+ },
+ {
+  "code": "RD-6144",
+  "desc": "CARGADOR TURBO + CABLE TIPO V8",
+  "pcs": 200,
+  "cat": "cargadores",
+  "page": 2,
+  "w": 1000,
+  "h": 1000
+ },
+ {
+  "code": "RD-3055BT",
+  "desc": "AUDIFONO VINCHA / 70 HORAS / BT, FM",
+  "pcs": 60,
+  "cat": "audifonos",
+  "page": 4,
+  "w": 1000,
+  "h": 1000
+ },
+ {
+  "code": "RD-3060BT",
+  "desc": "AUDIFONO / VINCHA / 80 HORAS / BT, FM,",
+  "pcs": 60,
+  "cat": "audifonos",
+  "page": 5,
+  "w": 1000,
+  "h": 1000
+ },
+ {
+  "code": "RD-3068BT",
+  "desc": "AUDIFONO VINCHA / 60 HORAS / BT, FM",
+  "pcs": 80,
+  "cat": "audifonos",
+  "page": 6,
+  "w": 1000,
+  "h": 1000
+ },
+ {
+  "code": "RD-3076BT",
+  "desc": "AUDIFONO VINCHA / BT, FM",
+  "pcs": 60,
+  "cat": "audifonos",
+  "page": 7,
+  "w": 1000,
+  "h": 1000
+ },
+ {
+  "code": "RD-2087C",
+  "desc": "CABLE REFORZADO / 1.2 MTS / TIPO C",
+  "pcs": 200,
+  "cat": "cables",
+  "page": 9,
+  "w": 1000,
+  "h": 1000
+ },
+ {
+  "code": "RD-2086CC",
+  "desc": "CABLE REFORZADO / 1.2 MTS / TIPO C-C",
+  "pcs": 200,
+  "cat": "cables",
+  "page": 10,
+  "w": 1000,
+  "h": 1000
+ },
+ {
+  "code": "RD-4061C",
+  "desc": "CIGARRERA CON / DOBLE SALIDA USB / CABLE TIPO C",
+  "pcs": 200,
+  "cat": "cables",
+  "page": 12,
+  "w": 1000,
+  "h": 1000
+ },
+ {
+  "code": "RD-4060",
+  "desc": "CIGARRERA CON / DOBLE SALIDA USB / CABLE V8",
+  "pcs": 200,
+  "cat": "cables",
+  "page": 13,
+  "w": 1000,
+  "h": 1000
+ },
+ {
+  "code": "RD-891",
+  "desc": "CARGADOR TURBO / CABLE TIPO C",
+  "pcs": 100,
+  "cat": "cargadores",
+  "page": 15,
+  "w": 1000,
+  "h": 1000
+ },
+ {
+  "code": "RD-6142PD",
+  "desc": "",
+  "pcs": 100,
+  "cat": "otros",
+  "page": 16,
+  "w": 1000,
+  "h": 1000
+ },
+ {
+  "code": "RD-6157PD",
+  "desc": "CARGADOR / TURBO FULL COMPATIBLE / CABLE TIPO C-C",
+  "pcs": 100,
+  "cat": "cargadores",
+  "page": 17,
+  "w": 1000,
+  "h": 1000
+ },
+ {
+  "code": "RD-6073",
+  "desc": "CARGADOR CON / CABLE TIPO IPHONE",
+  "pcs": 200,
+  "cat": "cargadores",
+  "page": 18,
+  "w": 1000,
+  "h": 1000
+ },
+ {
+  "code": "RD-6101",
+  "desc": "CARGADOR / CABLE TIPO C",
+  "pcs": 200,
+  "cat": "cargadores",
+  "page": 19,
+  "w": 1000,
+  "h": 1000
+ },
+ {
+  "code": "RD-6087",
+  "desc": "CARGADOR + CABLE TIPO C",
+  "pcs": 200,
+  "cat": "cargadores",
+  "page": 20,
+  "w": 1000,
+  "h": 1000
+ },
+ {
+  "code": "RD-6086",
+  "desc": "CARGADOR + CABLE V8",
+  "pcs": 200,
+  "cat": "cargadores",
+  "page": 21,
+  "w": 1000,
+  "h": 1000
+ },
+ {
+  "code": "RD-6045",
+  "desc": "CARGADOR + CABLE TIPO C",
+  "pcs": 200,
+  "cat": "cargadores",
+  "page": 22,
+  "w": 1000,
+  "h": 1000
+ },
+ {
+  "code": "RD-6044",
+  "desc": "CARGADOR + CABLE V8",
+  "pcs": 200,
+  "cat": "cargadores",
+  "page": 23,
+  "w": 1000,
+  "h": 1000
+ },
+ {
+  "code": "RD-SC02T",
+  "desc": "CARGADOR + CABLE TIPO C",
+  "pcs": 500,
+  "cat": "cargadores",
+  "page": 24,
+  "w": 1000,
+  "h": 1000
+ },
+ {
+  "code": "RD-SC02V",
+  "desc": "CARGADOR CON / CABLE V8",
+  "pcs": 500,
+  "cat": "cargadores",
+  "page": 25,
+  "w": 1000,
+  "h": 1000
+ },
+ {
+  "code": "RD-04V",
+  "desc": "CARGADOR CON / CABLE V8",
+  "pcs": 500,
+  "cat": "cargadores",
+  "page": 26,
+  "w": 1000,
+  "h": 1000
+ },
+ {
+  "code": "RD-3015C",
+  "desc": "AUDIFONO BASS ENTRADA C",
+  "pcs": 500,
+  "cat": "audifonos",
+  "page": 27,
+  "w": 1000,
+  "h": 1000
+ },
+ {
+  "code": "RD-3024",
+  "desc": "AUDIFONO CHUPON / MODELO S8",
+  "pcs": 400,
+  "cat": "audifonos",
+  "page": 28,
+  "w": 1000,
+  "h": 1000
+ },
+ {
+  "code": "RD-2",
+  "desc": "AUDIFONO MODELO S8 / ARMADO",
+  "pcs": 300,
+  "cat": "audifonos",
+  "page": 29,
+  "w": 1000,
+  "h": 1000
+ },
+ {
+  "code": "RD-3025",
+  "desc": "AUDIFONO TIPO C BASS / CONTROL DE VOLUMEN",
+  "pcs": 400,
+  "cat": "audifonos",
+  "page": 30,
+  "w": 1000,
+  "h": 1000
+ },
+ {
+  "code": "RD-2092C2M",
+  "desc": "CABLE REFORZADO / 2 METROS / TIPO C-C",
+  "pcs": 200,
+  "cat": "cables",
+  "page": 31,
+  "w": 1000,
+  "h": 1000
+ },
+ {
+  "code": "RD-2089",
+  "desc": "CABLE REFORZADO / 1.2 MTS / V8",
+  "pcs": 200,
+  "cat": "cables",
+  "page": 32,
+  "w": 1000,
+  "h": 1000
+ },
+ {
+  "code": "RD-2119C",
+  "desc": "CABLE REFORZADO / 1.2 MTS / TIPO C",
+  "pcs": 200,
+  "cat": "cables",
+  "page": 33,
+  "w": 1000,
+  "h": 1000
+ },
+ {
+  "code": "RD-2027C",
+  "desc": "CABLE REFORZADO / 1.2 MTS / TIPO C",
+  "pcs": 200,
+  "cat": "cables",
+  "page": 34,
+  "w": 1000,
+  "h": 1000
+ },
+ {
+  "code": "RD-2088C",
+  "desc": "CABLE REFORZADO / 1.2 MTS / TIPO C",
+  "pcs": 200,
+  "cat": "cables",
+  "page": 35,
+  "w": 1000,
+  "h": 1000
+ },
+ {
+  "code": "RD-2091C-C",
+  "desc": "CABLE REFORZADO / 1.2 MTS / TIPO C A C",
+  "pcs": 200,
+  "cat": "cables",
+  "page": 36,
+  "w": 1000,
+  "h": 1000
+ },
+ {
+  "code": "RD-2116C2M",
+  "desc": "CABLE REFORZADO / 2 METROS / USB - TIPO C",
+  "pcs": 200,
+  "cat": "cables",
+  "page": 37,
+  "w": 1000,
+  "h": 1000
+ },
+ {
+  "code": "RD-2090C2M",
+  "desc": "CABLE REFORZADO / 2 METROS / USB - TIPO C",
+  "pcs": 200,
+  "cat": "cables",
+  "page": 38,
+  "w": 1000,
+  "h": 1000
+ },
+ {
+  "code": "RD-4065PD",
+  "desc": "CIGARRERA TURBO CON TRIPLE SALIDAD / USB Y UNA PD + CABLE C A C",
+  "pcs": 100,
+  "cat": "cables",
+  "page": 39,
+  "w": 1000,
+  "h": 1000
+ },
+ {
+  "code": "RD-402",
+  "desc": "CIGARRERA CON DOBLE / SALIDA USB",
+  "pcs": 400,
+  "cat": "cargadores",
+  "page": 43,
+  "w": 1000,
+  "h": 1000
+ },
+ {
+  "code": "RD-150BT",
+  "desc": "CUELLERA SPORT BASS / 120Horas /",
+  "pcs": 80,
+  "cat": "audifonos",
+  "page": 44,
+  "w": 1000,
+  "h": 1000
+ },
+ {
+  "code": "RD-147BT",
+  "desc": "AUDIFONO SPORT / 30Horas",
+  "pcs": 60,
+  "cat": "audifonos",
+  "page": 51,
+  "w": 1000,
+  "h": 1000
+ },
+ {
+  "code": "RD-138ANC",
+  "desc": "AUDIFONO SPORT CON / CANCELACION DE RUIDO(ANC-ENC) / 30Horas",
+  "pcs": 60,
+  "cat": "audifonos",
+  "page": 52,
+  "w": 1000,
+  "h": 1000
+ },
+ {
+  "code": "RD-2030CC",
+  "desc": "CABLE REFORZADO 1.2 / MTS / CON INDICADOR DE / CARGA / TIPO C-C",
+  "pcs": 200,
+  "cat": "cables",
+  "page": 55,
+  "w": 1000,
+  "h": 1000
+ },
+ {
+  "code": "RD-2082C",
+  "desc": "CABLE PUNTA METAL REFORZADO / 1.2 MTS / TIPO C-C",
+  "pcs": 200,
+  "cat": "cables",
+  "page": 56,
+  "w": 1000,
+  "h": 1000
+ },
+ {
+  "code": "RD-2113",
+  "desc": "CABLE TIPO V8",
+  "pcs": 220,
+  "cat": "cables",
+  "page": 57,
+  "w": 1000,
+  "h": 1000
+ },
+ {
+  "code": "RD-2115CL",
+  "desc": "CABLE 4 EN 1",
+  "pcs": 200,
+  "cat": "cables",
+  "page": 58,
+  "w": 1000,
+  "h": 1000
+ },
+ {
+  "code": "RD-844C",
+  "desc": "CARGADOR CON / CABLE TIPO C",
+  "pcs": 200,
+  "cat": "cargadores",
+  "page": 60,
+  "w": 1000,
+  "h": 1000
+ },
+ {
+  "code": "RD-843",
+  "desc": "CARGADOR CON / CABLE V8",
+  "pcs": 200,
+  "cat": "cargadores",
+  "page": 61,
+  "w": 1000,
+  "h": 1000
+ },
+ {
+  "code": "RD-836C",
+  "desc": "CARGADOR DOBLE PD / CON CABLE TIPO C-C",
+  "pcs": 200,
+  "cat": "cargadores",
+  "page": 64,
+  "w": 1000,
+  "h": 1000
+ },
+ {
+  "code": "RD-6034",
+  "desc": "CARGADOR + CABLE TIPO V8",
+  "pcs": 400,
+  "cat": "cargadores",
+  "page": 68,
+  "w": 1000,
+  "h": 1000
+ },
+ {
+  "code": "RD-6035",
+  "desc": "CARGADOR + CABLE TIPO V8",
+  "pcs": 400,
+  "cat": "cargadores",
+  "page": 69,
+  "w": 1000,
+  "h": 1000
+ },
+ {
+  "code": "RD-6132C",
+  "desc": "CARGADOR + CABLE TIPO C",
+  "pcs": 200,
+  "cat": "cargadores",
+  "page": 70,
+  "w": 1000,
+  "h": 1000
+ },
+ {
+  "code": "RD-6122",
+  "desc": "CARGADOR TURBO + CABLE V8",
+  "pcs": 200,
+  "cat": "cargadores",
+  "page": 71,
+  "w": 1000,
+  "h": 1000
+ },
+ {
+  "code": "RD-6072",
+  "desc": "CARGADOR CON / CABLE TIPO C",
+  "pcs": 200,
+  "cat": "cargadores",
+  "page": 72,
+  "w": 1000,
+  "h": 1000
+ },
+ {
+  "code": "RD-6066",
+  "desc": "CARGADOR CON / CABLE V8",
+  "pcs": 200,
+  "cat": "cargadores",
+  "page": 73,
+  "w": 1000,
+  "h": 1000
+ },
+ {
+  "code": "RD-19V",
+  "desc": "CABLE TIPO V8",
+  "pcs": 1000,
+  "cat": "cables",
+  "page": 74,
+  "w": 1000,
+  "h": 1000
+ },
+ {
+  "code": "RD-115",
+  "desc": "DADO CARGADOR",
+  "pcs": 500,
+  "cat": "cargadores",
+  "page": 78,
+  "w": 1000,
+  "h": 1000
+ },
+ {
+  "code": "RD-12",
+  "desc": "DADO CARGADOR",
+  "pcs": 500,
+  "cat": "cargadores",
+  "page": 79,
+  "w": 1000,
+  "h": 1000
+ },
+ {
+  "code": "RD-8",
+  "desc": "DADO CARGADOR",
+  "pcs": 500,
+  "cat": "cargadores",
+  "page": 80,
+  "w": 1000,
+  "h": 1000
+ },
+ {
+  "code": "RD-15",
+  "desc": "DADO CARGADOR",
+  "pcs": 400,
+  "cat": "cargadores",
+  "page": 81,
+  "w": 1000,
+  "h": 1000
+ },
+ {
+  "code": "RD-32L",
+  "desc": "CABLE DE NYLON / REFORZADO CON CAJITA / EN IPHONE",
+  "pcs": 500,
+  "cat": "cables",
+  "page": 87,
+  "w": 1000,
+  "h": 1000
+ },
+ {
+  "code": "RD-32CC",
+  "desc": "CABLE DE NYLON / REFORZADO CON CAJITA / DE TIPO C-C",
+  "pcs": 500,
+  "cat": "cables",
+  "page": 88,
+  "w": 1000,
+  "h": 1000
+ },
+ {
+  "code": "RD-2015",
+  "desc": "CABLE AUXILIAR EN L",
+  "pcs": 500,
+  "cat": "cables",
+  "page": 89,
+  "w": 1000,
+  "h": 1000
+ },
+ {
+  "code": "RD-31V",
+  "desc": "CABLE DE NYLON / REFORZADO CON CAJITA / EN V8",
+  "pcs": 500,
+  "cat": "cables",
+  "page": 91,
+  "w": 1000,
+  "h": 1000
+ },
+ {
+  "code": "RD-33V",
+  "desc": "CABLE REVESTIDO V8",
+  "pcs": 500,
+  "cat": "cables",
+  "page": 92,
+  "w": 1000,
+  "h": 1000
+ }
+]

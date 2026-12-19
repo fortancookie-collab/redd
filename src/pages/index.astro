@@ -1,0 +1,194 @@
+---
+import Base from '../layouts/Base.astro';
+import EarlyAccessForm from '../components/EarlyAccessForm.astro';
+import { list, byCat, SECTIONS, HEX, generalMsg } from '../lib/catalog';
+import { withBase } from '../lib/url';
+import { waLink, WHATSAPP_NUMBER } from '../config';
+
+const HERO_CODES = ['RD-3055BT', 'RD-3076BT'];
+const featured = HERO_CODES.map((c) => list.find((p) => p.code === c)).filter(Boolean) as typeof list;
+// Banner panorámico (foto del cliente). OC-330 no está en la lista RD-, por eso se define aquí.
+const hero = [
+  {
+    code: 'OC-330',
+    name: 'Cuellera sport con doble batería',
+    specs: ['60 horas', 'Inalámbrico 6.0', 'IPX6'],
+    img: withBase('/img/banner-OC-330.webp'),
+    wide: true,
+    w: 1672,
+    h: 941,
+  },
+  ...featured.map((p) => ({ code: p.code, name: p.name, specs: p.specs, img: withBase(`/img/${p.code}.webp`), wide: false, w: p.w, h: p.h })),
+];
+const cards = SECTIONS.map((s) => ({
+  ...s,
+  count: byCat(s.id).length,
+  cover: list.find((p) => p.code === s.cover)!,
+}));
+---
+
+<Base
+  title="REDD · Cargadores, cables y audífonos"
+  description="Catálogo REDD: cargadores, cables y audífonos. Elige una categoría, mira los modelos y cotiza por WhatsApp."
+  active="inicio"
+  preload={hero[0].img}
+>
+  <!-- ═════════ HERO ═════════ -->
+  <section class="hero" id="hero" aria-label="Presentación" data-i18n-aria="home.heroAria">
+    <div class="stage" id="stage">
+      <div class="hex-big" id="hexBig" aria-hidden="true">
+        <svg class="hex-ring" viewBox="-4 -4 108 98" fill="none">
+          <polygon points={HEX} stroke="#e10f1a" stroke-width="0.35" stroke-linejoin="round" vector-effect="non-scaling-stroke" style="stroke-width:1.5px" />
+        </svg>
+        <svg viewBox="-4 -4 108 98">
+          <defs>
+            <linearGradient id="hg" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#f0222b" />
+              <stop offset="1" stop-color="#c10d16" />
+            </linearGradient>
+          </defs>
+          <polygon points={HEX} fill="url(#hg)" stroke="url(#hg)" stroke-width="6" stroke-linejoin="round" />
+        </svg>
+      </div>
+
+      <div class="hero-product" id="heroProduct">
+        {hero.map((p, i) => (
+          <div class={p.wide ? 'slide wide' : 'slide'} data-i={i} style={`--bg:url(${withBase(`/img/${p.code}-s.webp`)})`} aria-hidden={i === 0 ? "false" : "true"}>
+            <img
+              src={p.img}
+              alt={`${p.name} ${p.code}`}
+              width={p.w}
+              height={p.h}
+              fetchpriority={i === 0 ? 'high' : 'auto'}
+              loading={i === 0 ? 'eager' : 'lazy'}
+              decoding="async"
+            />
+          </div>
+        ))}
+      </div>
+
+      <div class="hero-dots" role="group" aria-label="Productos destacados">
+        {hero.map((p, i) => (
+          <button type="button" data-i={i} aria-label={`Ver ${p.code}`} aria-current={i === 0 ? 'true' : 'false'}></button>
+        ))}
+      </div>
+
+      <div class="hero-label" aria-live="polite">
+        <span class="code" id="heroCode">{hero[0]?.code}</span>
+        <span class="name" id="heroName">{hero[0]?.name}{hero[0]?.specs.length ? ' · ' + hero[0].specs.join(' · ') : ''}</span>
+      </div>
+    </div>
+
+    <div class="wrap hero-bottom">
+      <h1 id="heroTitle" data-i18n-html="home.heroH1">
+        <span class="w"><span>Tecnología</span></span>{' '}
+        <span class="w"><span>que</span></span>{' '}
+        <span class="w"><span>va</span></span>{' '}
+        <span class="w"><span><em>contigo.</em></span></span>
+      </h1>
+      <div class="hero-side" id="heroSide">
+        <p data-i18n="home.heroDesc">Cargadores, cables y audífonos REDD. Elige una categoría y cotiza directo por WhatsApp.</p>
+        <div class="hero-actions">
+          <a class="btn btn-ink" href="#categorias">
+            <span data-i18n="home.viewCats">Ver categorías</span>
+            <svg class="arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+          </a>
+          <a class="btn btn-line" data-wa-general href={waLink(generalMsg)} target="_blank" rel="noopener" data-i18n="wa.quoteBtn">Cotizar</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═════════ CATEGORÍAS ═════════ -->
+  <section class="catalog" id="categorias" aria-labelledby="catTitle">
+    <div class="wrap catalog-head">
+      <div>
+        <h2 id="catTitle" data-i18n-html="home.catTitle">Elige qué<br />quieres ver.</h2>
+        <p data-i18n="home.catSub">Cada categoría tiene su propia página con buscador y detalle de cada modelo.</p>
+      </div>
+      <div class="count"><b>{list.length}</b><span data-i18n="home.models">modelos</span></div>
+    </div>
+
+    <div class="wrap">
+      <ul class="cats">
+        {cards.map((c) => (
+          <li>
+            <a class="cat-card" href={withBase(`/${c.id}/`)}>
+              <span class="hexbg" aria-hidden="true">
+                <svg viewBox="-4 -4 108 98"><polygon points={HEX} fill="#fdeced" stroke="#fdeced" stroke-width="6" stroke-linejoin="round" /></svg>
+              </span>
+              <span class="photo">
+                <img src={withBase(`/img/${c.cover.code}.webp`)} alt="" loading="lazy" decoding="async" width={Math.round(c.cover.w * 0.5)} height={Math.round(c.cover.h * 0.5)} />
+              </span>
+              <span class="cat-info">
+                <span class="cat-name" data-i18n={`cat.${c.id}.label`}>{c.label}</span>
+                <span class="cat-blurb" data-i18n={`cat.${c.id}.blurb`}>{c.blurb}</span>
+                <span class="cat-count" data-cat-count={c.count}>{c.count} modelos
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+                </span>
+              </span>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </div>
+  </section>
+
+  <!-- ═════════ ACCESO ANTICIPADO · LISTA VIP ═════════ -->
+  <section class="vip-section" id="novedades" aria-labelledby="vipTitle">
+    <div class="wrap">
+      <div class="vip-card">
+        <div class="vip-copy">
+          <span class="vip-eyebrow">
+            <span class="vip-dot" aria-hidden="true"></span>
+            <span data-i18n="vip.eyebrow">Acceso anticipado</span>
+          </span>
+          <h2 id="vipTitle" data-i18n="vip.title">Entérate antes que nadie de los nuevos modelos.</h2>
+          <p data-i18n="vip.desc">
+            Déjanos tu WhatsApp y sé el primero en recibir fotos, códigos y novedades cuando lleguen nuevos cargadores, cables y audífonos REDD.
+          </p>
+          <ul class="vip-perks">
+            <li>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
+              <span data-i18n="vip.perk1">Aviso prioritario antes de publicarlos en la web</span>
+            </li>
+            <li>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
+              <span data-i18n="vip.perk2">Fotos y códigos listos para cotizar por WhatsApp</span>
+            </li>
+            <li>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
+              <span data-i18n="vip.perk3">Acceso directo a nuevos lanzamientos y stock</span>
+            </li>
+          </ul>
+        </div>
+        <div class="vip-form-wrap">
+          <EarlyAccessForm source="acceso_anticipado" idPrefix="home-vip" />
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═════════ CIERRE ═════════ -->
+  <section class="closing" id="contacto" aria-labelledby="closeTitle">
+    <svg class="hex-deco" viewBox="-4 -4 108 98" aria-hidden="true"><polygon points={HEX} fill="currentColor" stroke="currentColor" stroke-width="6" stroke-linejoin="round" /></svg>
+    <div class="wrap">
+      <h2 id="closeTitle" data-i18n="close.homeTitle">¿Listo para armar tu pedido?</h2>
+      <p data-i18n="close.homeDesc">Escríbenos con el código del modelo y te respondemos por WhatsApp.</p>
+      <a class="btn btn-white" data-wa-general href={waLink(generalMsg)} target="_blank" rel="noopener">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/></svg>
+        <span data-i18n="close.cta">Escribir por WhatsApp</span>
+      </a>
+    </div>
+  </section>
+
+  <script
+    slot="after"
+    define:vars={{ WA: WHATSAPP_NUMBER, heroData: hero.map((p) => ({ code: p.code, name: p.name, specs: p.specs })) }}
+  >
+    window.__REDD = { WA, heroData };
+  </script>
+  <script>
+    import '../scripts/home';
+  </script>
+</Base>
