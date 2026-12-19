@@ -94,6 +94,13 @@ export function initEarlyAccessForms(root: ParentNode = document): void {
 
       const lang = getLang();
       const fd = new FormData(form);
+      // Campo trampa invisible contra bots
+      const honeypot = String(fd.get('company_website') ?? '').trim();
+      if (honeypot) {
+        form.classList.add('is-done');
+        if (successEl) successEl.hidden = false;
+        return;
+      }
       const name = String(fd.get('name') ?? '').trim();
       const country = String(fd.get('country') ?? '').trim();
       const whatsapp = String(fd.get('whatsapp') ?? '').trim();

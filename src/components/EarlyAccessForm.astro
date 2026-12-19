@@ -22,6 +22,7 @@ const countryGroups = getCountryGroups('es');
         id={`${idPrefix}-name`}
         name="name"
         type="text"
+        maxlength="120"
         placeholder="Ej. Carlos Pérez"
         data-i18n-placeholder="vip.namePh"
         autocomplete="name"
@@ -55,6 +56,7 @@ const countryGroups = getCountryGroups('es');
         id={`${idPrefix}-wa`}
         name="whatsapp"
         type="tel"
+        maxlength="30"
         placeholder="+51 999 000 000"
         data-i18n-placeholder="vip.waPh"
         autocomplete="tel"
@@ -67,6 +69,7 @@ const countryGroups = getCountryGroups('es');
         id={`${idPrefix}-email`}
         name="email"
         type="email"
+        maxlength="160"
         placeholder="correo@ejemplo.com"
         data-i18n-placeholder="vip.emailPh"
         autocomplete="email"
@@ -74,6 +77,15 @@ const countryGroups = getCountryGroups('es');
       />
     </div>
   </div>
+
+  <input
+    type="text"
+    name="company_website"
+    class="hp-field"
+    tabindex="-1"
+    autocomplete="off"
+    aria-hidden="true"
+  />
 
   <p class="vip-error" data-vip-error role="alert" hidden></p>
 

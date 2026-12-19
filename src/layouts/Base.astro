@@ -11,6 +11,21 @@ interface Props {
   preload?: string;
 }
 const { title, description, active, preload } = Astro.props;
+const cspConnect = import.meta.env.DEV
+  ? "connect-src 'self' https://*.supabase.co wss://*.supabase.co http://localhost:* ws://localhost:*"
+  : "connect-src 'self' https://*.supabase.co wss://*.supabase.co";
+const csp = [
+  "default-src 'self'",
+  "script-src 'self' 'unsafe-inline'",
+  "style-src 'self' 'unsafe-inline'",
+  "img-src 'self' data: blob: https://*.supabase.co",
+  "font-src 'self' data:",
+  cspConnect,
+  "object-src 'none'",
+  "base-uri 'self'",
+  "form-action 'self'",
+  ...(import.meta.env.DEV ? [] : ['upgrade-insecure-requests']),
+].join('; ');
 ---
 
 <!doctype html>
@@ -21,6 +36,8 @@ const { title, description, active, preload } = Astro.props;
     <title>{title}</title>
     <meta name="description" content={description} />
     <meta name="theme-color" content="#ffffff" />
+    <meta name="referrer" content="strict-origin-when-cross-origin" />
+    <meta http-equiv="Content-Security-Policy" content={csp} />
     <link rel="icon" type="image/svg+xml" href={withBase('/logo.svg')} />
     {preload && <link rel="preload" as="image" href={preload} />}
   </head>

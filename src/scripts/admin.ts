@@ -16,6 +16,7 @@ import {
   adminSignOut,
   getAdminUser,
   isSupabaseConfigured,
+  onAdminAuthChange,
 } from '../lib/supabase-client';
 import {
   SOURCE_LABEL,
@@ -36,6 +37,7 @@ import {
   removeProduct,
   removeTag,
   resetDemoStore,
+  sanitizeHexColor,
   saveSiteSettings,
   updateLeadStatus,
   uploadProductImage,
@@ -59,6 +61,7 @@ declare global {
 
 const { SEED } = window.__REDD_ADMIN;
 const live = isSupabaseConfigured();
+const allowDemo = import.meta.env.DEV;
 const DEMO_SESSION_KEY = 'redd_admin_demo_session';
 
 const $ = <T extends HTMLElement>(s: string) => document.querySelector(s) as T;
@@ -164,8 +167,28 @@ async function enterDashboard() {
   await refreshAll();
 }
 
+function clearAdminMemory() {
+  products = [];
+  leads = [];
+  selectedProdIds.clear();
+  prodTableBody.innerHTML = '';
+  leadTableBody.innerHTML = '';
+}
+
 async function initAuth() {
   if (!live) {
+    if (!allowDemo) {
+      const enterBtn = document.getElementById('enterDemoBtn') as HTMLButtonElement | null;
+      const demoCard = document.getElementById('demoGate');
+      if (enterBtn) enterBtn.hidden = true;
+      const noteBox = demoCard?.querySelector<HTMLElement>('.adm-note-box');
+      if (noteBox) {
+        noteBox.textContent =
+          'El panel de administración no está disponible temporalmente porque falta la conexión con Supabase.';
+      }
+      showGate('demo');
+      return;
+    }
     if (sessionStorage.getItem(DEMO_SESSION_KEY) === '1') {
       await enterDashboard();
     } else {
@@ -173,6 +196,14 @@ async function initAuth() {
     }
     return;
   }
+
+  onAdminAuthChange((event, user) => {
+    if (event === 'SIGNED_OUT' || !user || !user.isAdmin) {
+      clearAdminMemory();
+      showGate('login');
+    }
+  });
+
   const user = await getAdminUser();
   if (user && user.isAdmin) {
     await enterDashboard();
@@ -182,6 +213,7 @@ async function initAuth() {
 }
 
 $('#enterDemoBtn').addEventListener('click', async () => {
+  if (!allowDemo) return;
   sessionStorage.setItem(DEMO_SESSION_KEY, '1');
   await enterDashboard();
 });
@@ -205,6 +237,7 @@ $('#loginForm').addEventListener('submit', async (e) => {
 });
 
 logoutBtn.addEventListener('click', async () => {
+  clearAdminMemory();
   if (live) {
     await adminSignOut();
     showGate('login');
@@ -372,7 +405,7 @@ function renderProducts() {
         .map((slug) => {
           const tg = tagObjOf(slug);
           if (!tg) return '';
-          return `<span class="tag-pill-preview" style="background:${esc(tg.bgColor)};color:${esc(tg.textColor)}">${esc(tg.name)}</span>`;
+          return `<span class="tag-pill-preview" style="background:${esc(sanitizeHexColor(tg.bgColor))};color:${esc(sanitizeHexColor(tg.textColor, '#ffffff'))}">${esc(tg.name)}</span>`;
         })
         .join('');
       const stdLine = Object.values(p.specValues ?? {}).filter(Boolean).join(' · ');
@@ -666,7 +699,7 @@ function renderTagPicker(selected: string[] = []) {
       (tg) => `
         <label class="tag-pick-chip">
           <input type="checkbox" name="pfTags" value="${esc(tg.slug)}" ${selSet.has(tg.slug) ? 'checked' : ''} />
-          <span style="background:${esc(tg.bgColor)};color:${esc(tg.textColor)}">${esc(tg.name)}</span>
+          <span style="background:${esc(sanitizeHexColor(tg.bgColor))};color:${esc(sanitizeHexColor(tg.textColor, '#ffffff'))}">${esc(tg.name)}</span>
         </label>
       `,
     )
@@ -722,7 +755,7 @@ function buildLiveProductCardHtml(p: CatalogProduct, settings: SiteSettingsRecor
     .map((slug) => {
       const tg = tagObjOf(slug);
       if (!tg) return '';
-      return `<span class="tag-pill-preview" style="background:${esc(tg.bgColor)};color:${esc(tg.textColor)}">${esc(tg.name)}</span>`;
+      return `<span class="tag-pill-preview" style="background:${esc(sanitizeHexColor(tg.bgColor))};color:${esc(sanitizeHexColor(tg.textColor, '#ffffff'))}">${esc(tg.name)}</span>`;
     })
     .join('');
   const blocks: Record<CardBlockId, string> = {
@@ -1160,7 +1193,7 @@ function renderTags() {
       (tg) => `
         <article class="tag-adm-card">
           <div style="display:flex;align-items:center;justify-content:space-between;gap:0.5rem">
-            <span class="tag-pill-preview" style="background:${esc(tg.bgColor)};color:${esc(tg.textColor)}">${esc(tg.name)}</span>
+            <span class="tag-pill-preview" style="background:${esc(sanitizeHexColor(tg.bgColor))};color:${esc(sanitizeHexColor(tg.textColor, '#ffffff'))}">${esc(tg.name)}</span>
             <span class="pill ${tg.active ? 'pill-ok' : 'pill-muted'}">${tg.active ? 'Activa' : 'Oculta'}</span>
           </div>
           <small style="color:var(--ink-2)">EN: ${esc(tg.nameEn || tg.name)} · slug: <code>${esc(tg.slug)}</code></small>
@@ -1177,8 +1210,8 @@ function renderTags() {
 function updateTagPreview() {
   const prev = $('#tfPreview');
   prev.textContent = $<HTMLInputElement>('#tfName').value.trim() || 'ETIQUETA';
-  prev.style.background = $<HTMLInputElement>('#tfBg').value;
-  prev.style.color = $<HTMLInputElement>('#tfText').value;
+  prev.style.background = sanitizeHexColor($<HTMLInputElement>('#tfBg').value);
+  prev.style.color = sanitizeHexColor($<HTMLInputElement>('#tfText').value, '#ffffff');
 }
 
 function openTagModal(tg?: TagRecord) {

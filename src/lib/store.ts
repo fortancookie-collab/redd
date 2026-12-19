@@ -168,9 +168,24 @@ const DEMO_LEADS_KEY = 'redd_demo_leads_v1';
 const DEMO_CATEGORIES_KEY = 'redd_demo_categories_v1';
 const DEMO_TAGS_KEY = 'redd_demo_tags_v1';
 const DEMO_SETTINGS_KEY = 'redd_demo_settings_v1';
+const LEAD_COOLDOWN_KEY = 'redd_lead_cooldown_at';
+const LEAD_COOLDOWN_MS = 20_000;
+const HEX_COLOR_RE = /^#[0-9a-fA-F]{3,8}$/;
+const ALLOWED_IMAGE_TYPES: Record<string, string> = {
+  'image/webp': 'webp',
+  'image/jpeg': 'jpg',
+  'image/png': 'png',
+};
+const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
 export const VIP_JOINED_KEY = 'redd_vip_joined';
 
 let cmsSchemaMissing = false;
+let privatePricesAvailable = true;
+
+export function sanitizeHexColor(value: string | null | undefined, fallback = '#e10f1a'): string {
+  const trimmed = String(value ?? '').trim();
+  return HEX_COLOR_RE.test(trimmed) ? trimmed : fallback;
+}
 
 export function isCmsSchemaMissing(): boolean {
   return cmsSchemaMissing;
@@ -225,7 +240,9 @@ function writeLocalJson<T>(key: string, value: T): void {
   try {
     localStorage.setItem(key, JSON.stringify(value));
   } catch (err) {
-    console.warn('No se pudo guardar en localStorage:', err);
+    if (import.meta.env.DEV) {
+      console.warn('No se pudo guardar en localStorage:', err);
+    }
     throw new Error(
       'No hay espacio suficiente en el navegador local. Usa imágenes más ligeras o conecta Supabase.',
     );
@@ -332,8 +349,8 @@ function mapTagRow(row: TagRow): TagRecord {
     slug: row.slug,
     name: row.name,
     nameEn: row.name_en || row.name,
-    bgColor: row.bg_color || '#e10f1a',
-    textColor: row.text_color || '#ffffff',
+    bgColor: sanitizeHexColor(row.bg_color, '#e10f1a'),
+    textColor: sanitizeHexColor(row.text_color, '#ffffff'),
     sortOrder: row.sort_order ?? 0,
     active: row.active !== false,
   };
@@ -376,17 +393,40 @@ export async function loadProducts(
     }
     const { data, error } = await query;
     if (error) {
-      console.error('Supabase products.select error:', error);
-      throw new Error(error.message);
+      if (import.meta.env.DEV) {
+        console.error('Supabase products.select error:', error);
+      }
+      throw new Error('No se pudo cargar el catálogo.');
     }
     const rows = (data ?? []) as ProductRow[];
-    if (rows.length === 0 && !includeInactive) {
+    if (rows.length === 0) {
       return seedFallback.map(normalizeSeed);
     }
-    if (rows.length === 0 && includeInactive) {
-      return seedFallback.map(normalizeSeed);
+    const mapped = rows.map(mapProductRow);
+
+    if (includeInactive && privatePricesAvailable) {
+      const { data: priceRows, error: priceErr } = await supabase
+        .from('product_prices')
+        .select('product_id, price_usd');
+      if (priceErr) {
+        if (isMissingSchemaError(priceErr)) {
+          privatePricesAvailable = false;
+        }
+      } else if (Array.isArray(priceRows)) {
+        const priceMap = new Map<string, number | null>();
+        for (const r of priceRows as { product_id: number | string; price_usd: number | string | null }[]) {
+          const val = r.price_usd == null || r.price_usd === '' ? null : Number(r.price_usd);
+          priceMap.set(String(r.product_id), val != null && Number.isFinite(val) ? val : null);
+        }
+        for (const item of mapped) {
+          if (priceMap.has(item.id)) {
+            item.priceUsd = priceMap.get(item.id) ?? null;
+          }
+        }
+      }
     }
-    return rows.map(mapProductRow);
+
+    return mapped;
   }
 
   const stored = readLocalJson<CatalogProduct[] | null>(DEMO_PRODUCTS_KEY, null);
@@ -414,6 +454,8 @@ export async function upsertProduct(
 
   if (isSupabaseConfigured()) {
     const supabase = getSupabase();
+    const showPublic = Boolean(product.showPricePublic);
+    const effectivePrice = product.priceUsd ?? null;
     const basePayload = {
       code: cleanCode,
       name: cleanName,
@@ -421,8 +463,8 @@ export async function upsertProduct(
       specs: cleanSpecs,
       category: product.cat,
       pcs: product.pcs ?? null,
-      price_usd: product.priceUsd ?? null,
-      show_price_public: Boolean(product.showPricePublic),
+      price_usd: privatePricesAvailable && !showPublic ? null : effectivePrice,
+      show_price_public: showPublic,
       image_path: product.imagePath,
       thumb_path: product.thumbPath || product.imagePath,
       in_stock: product.inStock !== false,
@@ -457,9 +499,38 @@ export async function upsertProduct(
     }
 
     if (res.error || !res.data) {
-      throw new Error(res.error?.message || 'No se pudo guardar el producto en Supabase.');
+      throw new Error('No se pudo guardar el producto en Supabase.');
     }
-    return mapProductRow(res.data as ProductRow);
+    const saved = mapProductRow(res.data as ProductRow);
+
+    if (privatePricesAvailable && /^\d+$/.test(saved.id)) {
+      const pid = Number(saved.id);
+      if (effectivePrice == null) {
+        const { error: delErr } = await supabase
+          .from('product_prices')
+          .delete()
+          .eq('product_id', pid);
+        if (delErr && isMissingSchemaError(delErr)) {
+          privatePricesAvailable = false;
+        }
+      } else {
+        const { error: upErr } = await supabase
+          .from('product_prices')
+          .upsert({ product_id: pid, price_usd: effectivePrice }, { onConflict: 'product_id' });
+        if (upErr) {
+          if (isMissingSchemaError(upErr)) {
+            privatePricesAvailable = false;
+            // Si 0003 aún no se aplicó, conservar precio en la columna clásica
+            if (!showPublic) {
+              await supabase.from('products').update({ price_usd: effectivePrice }).eq('id', pid);
+            }
+          }
+        }
+      }
+    }
+
+    saved.priceUsd = effectivePrice;
+    return saved;
   }
 
   const existing = readLocalJson<CatalogProduct[] | null>(DEMO_PRODUCTS_KEY, null);
@@ -765,14 +836,17 @@ export async function upsertTag(
   const cleanSlug = slugify(tag.slug || tag.name);
   if (!cleanSlug) throw new Error('Ingresa un nombre válido para la etiqueta.');
 
+  const cleanBg = sanitizeHexColor(tag.bgColor, '#e10f1a');
+  const cleanText = sanitizeHexColor(tag.textColor, '#ffffff');
+
   if (isSupabaseConfigured() && !cmsSchemaMissing) {
     const supabase = getSupabase();
     const payload = {
       slug: cleanSlug,
       name: tag.name.trim(),
       name_en: tag.nameEn?.trim() || tag.name.trim(),
-      bg_color: tag.bgColor || '#e10f1a',
-      text_color: tag.textColor || '#ffffff',
+      bg_color: cleanBg,
+      text_color: cleanText,
       sort_order: typeof tag.sortOrder === 'number' ? tag.sortOrder : 0,
       active: tag.active !== false,
     };
@@ -797,8 +871,8 @@ export async function upsertTag(
     slug: cleanSlug,
     name: tag.name.trim(),
     nameEn: tag.nameEn?.trim() || tag.name.trim(),
-    bgColor: tag.bgColor || '#e10f1a',
-    textColor: tag.textColor || '#ffffff',
+    bgColor: cleanBg,
+    textColor: cleanText,
     sortOrder: typeof tag.sortOrder === 'number' ? tag.sortOrder : current.length,
     active: tag.active !== false,
   };
@@ -964,16 +1038,38 @@ async function resizeImageToDataUrl(file: File, maxDim = 800, quality = 0.82): P
   }
 }
 
+async function verifyImageDecodable(file: File): Promise<void> {
+  const bitmapUrl = URL.createObjectURL(file);
+  try {
+    await new Promise<void>((resolve, reject) => {
+      const el = new Image();
+      el.onload = () => resolve();
+      el.onerror = () => reject(new Error('El archivo no es una imagen válida.'));
+      el.src = bitmapUrl;
+    });
+  } finally {
+    URL.revokeObjectURL(bitmapUrl);
+  }
+}
+
 export async function uploadProductImage(
   code: string,
   file: File,
   folder: 'products' | 'categories' = 'products',
 ): Promise<{ path: string; url: string }> {
-  const safeCode = (code || 'item').trim().toUpperCase().replace(/[^A-Z0-9_-]/g, '-');
+  const safeExt = ALLOWED_IMAGE_TYPES[file.type];
+  if (!safeExt) {
+    throw new Error('Solo se permiten imágenes WEBP, JPG o PNG.');
+  }
+  if (file.size <= 0 || file.size > MAX_IMAGE_BYTES) {
+    throw new Error('La imagen debe pesar máximo 5 MB.');
+  }
+  await verifyImageDecodable(file);
+
+  const safeCode = (code || 'item').trim().toUpperCase().replace(/[^A-Z0-9_-]/g, '-').slice(0, 40);
   if (isSupabaseConfigured()) {
-    const ext = file.name.split('.').pop()?.toLowerCase() || 'webp';
-    const key = `${folder}/${safeCode}-${Date.now()}.${ext}`;
-    return uploadProductMedia(key, file, file.type || 'image/webp');
+    const key = `${folder}/${safeCode}-${Date.now()}.${safeExt}`;
+    return uploadProductMedia(key, file, file.type);
   }
   const dataUrl = await resizeImageToDataUrl(file, 720, 0.8);
   return { path: dataUrl, url: dataUrl };
@@ -982,20 +1078,33 @@ export async function uploadProductImage(
 /* ───────── LEADS / LISTA VIP ───────── */
 
 export async function submitLead(input: CreateLeadInput): Promise<LeadRecord> {
-  const name = input.name.trim();
-  const whatsapp = normalizeWhatsapp(input.whatsapp);
+  const name = input.name.trim().slice(0, 120);
+  const whatsapp = normalizeWhatsapp(input.whatsapp).slice(0, 30);
   if (name.length < 2) {
     throw new Error('Escribe tu nombre para registrarte.');
   }
   if (digitsOnly(whatsapp).length < 7) {
     throw new Error('Ingresa un número de WhatsApp válido.');
   }
-  const email = input.email?.trim() || '';
+  const email = (input.email?.trim() || '').slice(0, 160);
   if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
     throw new Error('Ingresa un correo electrónico válido.');
   }
-  const interests = input.interests.length > 0 ? input.interests : ['Todo'];
+  const businessName = input.businessName?.trim().slice(0, 120) || null;
+  const city = input.city?.trim().slice(0, 120) || null;
+  const productCode = input.productCode?.trim().slice(0, 60) || null;
+  const notes = input.notes?.trim().slice(0, 500) || null;
+  const interests = input.interests.length > 0 ? input.interests.slice(0, 10) : ['Todo'];
   const createdAt = new Date().toISOString();
+
+  try {
+    const lastSent = Number(sessionStorage.getItem(LEAD_COOLDOWN_KEY) || 0);
+    if (lastSent > 0 && Date.now() - lastSent < LEAD_COOLDOWN_MS) {
+      throw new Error('Ya recibimos tu registro hace un momento. Espera unos segundos.');
+    }
+  } catch (err) {
+    if (err instanceof Error && err.message.includes('Ya recibimos')) throw err;
+  }
 
   if (isSupabaseConfigured()) {
     const supabase = getSupabase();
@@ -1003,18 +1112,26 @@ export async function submitLead(input: CreateLeadInput): Promise<LeadRecord> {
       name,
       whatsapp,
       email: email || null,
-      business_name: input.businessName?.trim() || null,
-      city: input.city?.trim() || null,
+      business_name: businessName,
+      city,
       interests,
       source: input.source,
-      product_code: input.productCode?.trim() || null,
-      notes: input.notes?.trim() || null,
+      product_code: productCode,
+      notes,
       status: 'nuevo',
     });
     if (error) {
-      throw new Error(error.message || 'No se pudo guardar tu registro.');
+      const msg = error.message || '';
+      if (
+        msg.includes('Ya recibimos tu registro') ||
+        msg.includes('Demasiadas solicitudes')
+      ) {
+        throw new Error(msg);
+      }
+      throw new Error('No se pudo guardar tu registro. Intenta nuevamente.');
     }
     try {
+      sessionStorage.setItem(LEAD_COOLDOWN_KEY, String(Date.now()));
       localStorage.setItem(VIP_JOINED_KEY, '1');
     } catch {
       // ignore
@@ -1024,12 +1141,12 @@ export async function submitLead(input: CreateLeadInput): Promise<LeadRecord> {
       name,
       whatsapp,
       email: email || null,
-      businessName: input.businessName?.trim() || null,
-      city: input.city?.trim() || null,
+      businessName,
+      city,
       interests,
       source: input.source,
-      productCode: input.productCode?.trim() || null,
-      notes: input.notes?.trim() || null,
+      productCode,
+      notes,
       status: 'nuevo',
       createdAt,
     };
@@ -1040,12 +1157,12 @@ export async function submitLead(input: CreateLeadInput): Promise<LeadRecord> {
     name,
     whatsapp,
     email: email || null,
-    businessName: input.businessName?.trim() || null,
-    city: input.city?.trim() || null,
+    businessName,
+    city,
     interests,
     source: input.source,
-    productCode: input.productCode?.trim() || null,
-    notes: input.notes?.trim() || null,
+    productCode,
+    notes,
     status: 'nuevo',
     createdAt,
   };
@@ -1053,6 +1170,7 @@ export async function submitLead(input: CreateLeadInput): Promise<LeadRecord> {
   leads.unshift(record);
   writeLocalJson(DEMO_LEADS_KEY, leads);
   try {
+    sessionStorage.setItem(LEAD_COOLDOWN_KEY, String(Date.now()));
     localStorage.setItem(VIP_JOINED_KEY, '1');
   } catch {
     // ignore
@@ -1111,7 +1229,11 @@ export async function deleteLead(id: string): Promise<void> {
 /* ───────── CSV EXPORTS ───────── */
 
 function escapeCsvCell(value: unknown): string {
-  const s = value == null ? '' : String(value);
+  let s = value == null ? '' : String(value);
+  // Neutralizar inyección de fórmulas en Excel / Google Sheets
+  if (/^[=+\-@\t\r]/.test(s)) {
+    s = "'" + s;
+  }
   if (/[",\n\r]/.test(s)) {
     return `"${s.replace(/"/g, '""')}"`;
   }

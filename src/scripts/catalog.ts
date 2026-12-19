@@ -16,6 +16,7 @@ import {
   loadProducts,
   loadSiteSettings,
   loadTags,
+  sanitizeHexColor,
   submitLead,
   type CatalogProduct,
 } from '../lib/store';
@@ -90,7 +91,7 @@ function renderTagPills(p: CatalogProduct, lang: 'es' | 'en'): string {
     if (!tag || !tag.active) continue;
     const label = lang === 'en' ? tag.nameEn || tag.name : tag.name;
     html.push(
-      `<span class="card-tag-pill" style="background:${esc(tag.bgColor)};color:${esc(tag.textColor)}">${esc(label)}</span>`,
+      `<span class="card-tag-pill" style="background:${esc(sanitizeHexColor(tag.bgColor))};color:${esc(sanitizeHexColor(tag.textColor, '#ffffff'))}">${esc(label)}</span>`,
     );
   }
   if (!html.length) return '';
@@ -533,7 +534,9 @@ window.addEventListener('redd:cartchange', syncCardCartButtons);
     currentProducts = all.filter((p) => p.cat === activeCatSlug);
     renderGridFromCurrent();
   } catch (err) {
-    console.warn('Usando catálogo estático (no se pudo sincronizar):', err);
+    if (import.meta.env.DEV) {
+      console.warn('Usando catálogo estático (no se pudo sincronizar):', err);
+    }
   }
 })();
 

@@ -5,6 +5,21 @@ import { withBase } from '../../lib/url';
 import { WHATSAPP_NUMBER } from '../../config';
 
 const seedProducts = toSeedCatalog();
+const cspConnect = import.meta.env.DEV
+  ? "connect-src 'self' https://*.supabase.co wss://*.supabase.co http://localhost:* ws://localhost:*"
+  : "connect-src 'self' https://*.supabase.co wss://*.supabase.co";
+const csp = [
+  "default-src 'self'",
+  "script-src 'self' 'unsafe-inline'",
+  "style-src 'self' 'unsafe-inline'",
+  "img-src 'self' data: blob: https://*.supabase.co",
+  "font-src 'self' data:",
+  cspConnect,
+  "object-src 'none'",
+  "base-uri 'self'",
+  "form-action 'self'",
+  ...(import.meta.env.DEV ? [] : ['upgrade-insecure-requests']),
+].join('; ');
 ---
 
 <!doctype html>
@@ -14,6 +29,8 @@ const seedProducts = toSeedCatalog();
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>Panel Admin · REDD</title>
     <meta name="robots" content="noindex, nofollow" />
+    <meta name="referrer" content="strict-origin-when-cross-origin" />
+    <meta http-equiv="Content-Security-Policy" content={csp} />
     <link rel="icon" type="image/svg+xml" href={withBase('/logo.svg')} />
   </head>
   <body>
