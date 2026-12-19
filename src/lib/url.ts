@@ -14,6 +14,9 @@ export function withBase(path: string): string {
   ) {
     return path;
   }
+  if (BASE !== '/' && (path === BASE.slice(0, -1) || path.startsWith(BASE))) {
+    return path;
+  }
   const clean = path.replace(/^\/+/, '');
   return `${BASE}${clean}`;
 }

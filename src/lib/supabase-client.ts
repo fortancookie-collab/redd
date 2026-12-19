@@ -1,4 +1,5 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
+import { withBase } from './url';
 
 export const PRODUCT_BUCKET = 'product-images';
 
@@ -98,10 +99,12 @@ export function resolveProductMediaUrl(path: string): string {
   if (
     path.startsWith('http://') ||
     path.startsWith('https://') ||
-    path.startsWith('/') ||
     path.startsWith('data:')
   ) {
     return path;
+  }
+  if (path.startsWith('/')) {
+    return withBase(path);
   }
   if (!configured) return path;
   const { data } = getSupabase().storage.from(PRODUCT_BUCKET).getPublicUrl(path);
