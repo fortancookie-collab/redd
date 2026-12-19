@@ -11,6 +11,7 @@ const { variant = 'home', idPrefix = 'cq' } = Astro.props;
 const isCat = variant === 'cat';
 const modelInputId = `${idPrefix}-model`;
 const codesListId = `${idPrefix}-codes`;
+const browseHref = isCat ? '#q' : '#categorias';
 ---
 
 <section class="closing-section" id="contacto" aria-labelledby="closeTitle">
@@ -29,15 +30,15 @@ const codesListId = `${idPrefix}-codes`;
       <div class="closing-copy">
         <span class="closing-eyebrow">
           <span class="closing-dot" aria-hidden="true"></span>
-          <span data-i18n="close.eyebrow">Atención directa</span>
+          <span data-i18n="close.eyebrow">Contáctanos</span>
         </span>
         <h2 id="closeTitle" data-i18n={isCat ? 'close.catTitle' : 'close.homeTitle'}>
-          {isCat ? '¿No ves tu modelo?' : '¿Listo para armar tu pedido?'}
+          {isCat ? '¿Armando tu pedido?' : '¿Listo para armar tu pedido?'}
         </h2>
         <p class="closing-lead" data-i18n={isCat ? 'close.catDesc' : 'close.homeDesc'}>
           {isCat
-            ? 'Escríbenos con el código y te respondemos por WhatsApp.'
-            : 'Escríbenos con el código del modelo y te respondemos por WhatsApp.'}
+            ? 'Suma los modelos que necesites a tu lista o pregúntanos directo por WhatsApp si buscas un código específico.'
+            : 'Agrega productos a tu lista de cotización o escríbenos directo por WhatsApp para atención inmediata.'}
         </p>
         <ul class="closing-chips">
           <li data-i18n="close.chip1">Venta por caja (PCS)</li>
@@ -68,81 +69,82 @@ const codesListId = `${idPrefix}-codes`;
         </div>
       </div>
 
-      <div class="closing-quote-box">
-        <div class="cq-head">
-          <h3 data-i18n="close.quickTitle">Cotización rápida</h3>
-          <p data-i18n="close.quickSub">
-            Indica un código o cantidad y abrimos WhatsApp con tu mensaje listo.
-          </p>
-        </div>
-        <form class="cq-form" data-closing-quote novalidate>
-          <div class="cq-field">
-            <label for={modelInputId} data-i18n="close.modelLabel">Modelo o producto</label>
-            <input
-              id={modelInputId}
-              name="model"
-              type="text"
-              list={codesListId}
-              placeholder="Ej. RD-6146C o cargador turbo"
-              data-i18n-placeholder="close.modelPh"
-              autocomplete="off"
-            />
-            <datalist id={codesListId} data-cq-codes>
-              {list.map((p) => (
-                <option value={p.code}>{`${p.code} · ${p.name}`}</option>
-              ))}
-            </datalist>
+      <div class="closing-quote-box closing-cart-box" data-closing-cart>
+        <!-- Estado vacío: añadir rápido un modelo -->
+        <div class="cc-panel" data-cc-empty>
+          <div class="cq-head">
+            <h3 data-i18n="close.cartEmptyTitle">Arma tu cotización aquí</h3>
+            <p data-i18n="close.cartEmptySub">
+              Agrega modelos desde el catálogo o añade un código rápido para empezar tu lista.
+            </p>
           </div>
+          <form class="cq-form" data-cc-quickadd novalidate>
+            <div class="cq-field">
+              <label for={modelInputId} data-i18n="close.modelLabel">Modelo o producto</label>
+              <input
+                id={modelInputId}
+                name="model"
+                type="text"
+                list={codesListId}
+                placeholder="Ej. RD-6146C o cargador turbo"
+                data-i18n-placeholder="close.modelPh"
+                autocomplete="off"
+                required
+              />
+              <datalist id={codesListId} data-cq-codes>
+                {list.map((p) => (
+                  <option value={p.code}>{`${p.code} · ${p.name}`}</option>
+                ))}
+              </datalist>
+            </div>
 
-          <div class="cq-field">
-            <span class="cq-label" data-i18n="close.qtyLabel">Cantidad aproximada</span>
-            <div class="cq-qty-group" role="group" aria-label="Cantidad aproximada" data-i18n-aria="close.qtyLabel">
-              <button
-                type="button"
-                class="cq-qty is-active"
-                data-qty-key="close.qty1"
-                data-i18n="close.qty1"
-                aria-pressed="true"
-              >
-                1 caja
-              </button>
-              <button
-                type="button"
-                class="cq-qty"
-                data-qty-key="close.qty3"
-                data-i18n="close.qty3"
-                aria-pressed="false"
-              >
-                3 cajas
-              </button>
-              <button
-                type="button"
-                class="cq-qty"
-                data-qty-key="close.qty5"
-                data-i18n="close.qty5"
-                aria-pressed="false"
-              >
-                5+ cajas
-              </button>
-              <button
-                type="button"
-                class="cq-qty"
-                data-qty-key="close.qtyMix"
-                data-i18n="close.qtyMix"
-                aria-pressed="false"
-              >
-                Surtido
+            <div class="cc-quickadd-row">
+              <div class="cc-stepper" role="group" aria-label="Cajas" data-i18n-aria="cart.boxesLabel">
+                <button type="button" data-cc-qty-minus aria-label="-">−</button>
+                <span data-cc-qty>1</span>
+                <button type="button" data-cc-qty-plus aria-label="+">+</button>
+              </div>
+              <button type="submit" class="btn btn-ink cq-submit cc-quick-submit">
+                <span aria-hidden="true">+</span>
+                <span data-i18n="close.quickAddBtn">Añadir a la lista</span>
               </button>
             </div>
+          </form>
+          <a class="cc-browse-link" href={browseHref}>
+            <span data-i18n="close.exploreLink">Explorar categorías</span>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+          </a>
+        </div>
+
+        <!-- Estado con productos: resumen en vivo -->
+        <div class="cc-panel" data-cc-filled hidden>
+          <div class="cc-head-row">
+            <div class="cc-title-wrap">
+              <h3 data-i18n="close.cartTitle">Tu lista de cotización</h3>
+              <span class="cc-badge" data-cc-badge>0</span>
+            </div>
+            <button type="button" class="cc-open-btn" data-open-cart data-i18n="close.openDrawer">
+              Ver lista
+            </button>
           </div>
 
-          <p class="cq-preview" data-cq-preview aria-live="polite">
-            “Hola REDD, quiero cotizar un pedido de 1 caja del catálogo.”
-          </p>
+          <ul class="cc-list" data-cc-list></ul>
+
+          <button type="button" class="cc-more-btn" data-cc-more data-open-cart hidden></button>
+
+          <input
+            type="text"
+            class="cc-note"
+            data-cc-note
+            placeholder="Nota opcional: país, ciudad o consulta..."
+            data-i18n-placeholder="cart.notePh"
+            aria-label="Nota opcional"
+            data-i18n-aria="cart.notePh"
+          />
 
           <a
             class="btn btn-ink cq-submit"
-            data-cq-link
+            data-cc-wa
             href={waLink(generalMsg)}
             target="_blank"
             rel="noopener"
@@ -158,7 +160,7 @@ const codesListId = `${idPrefix}-codes`;
             >
               <path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z" />
             </svg>
-            <span data-i18n="close.quickCta">Cotizar por WhatsApp</span>
+            <span data-i18n="cart.sendWa">Enviar cotización por WhatsApp</span>
             <svg
               class="arrow"
               viewBox="0 0 24 24"
@@ -172,7 +174,7 @@ const codesListId = `${idPrefix}-codes`;
               <path d="M5 12h14M12 5l7 7-7 7" />
             </svg>
           </a>
-        </form>
+        </div>
       </div>
     </div>
   </div>

@@ -20,7 +20,9 @@ import {
   type CatalogProduct,
 } from '../lib/store';
 import { withBase } from '../lib/url';
+import { addToCart, getCart } from '../lib/quote-cart';
 import { initEarlyAccessForms } from './early-access';
+import { showCartToast } from './quote-cart-ui';
 
 const params = new URLSearchParams(location.search);
 let activeCatSlug = window.__REDD.CAT_ID || params.get('cat') || 'cargadores';
@@ -141,6 +143,13 @@ function buildItemHtml(p: CatalogProduct): string {
       : siteSettings.storeConfig.quoteTextEs || 'Cotizar';
   const quoteLabel = `${quoteWord} ${p.code}`;
 
+  const cartMap = new Map(getCart().map((it) => [it.code.toUpperCase(), it.qty]));
+  const inCartQty = cartMap.get(p.code.toUpperCase()) ?? 0;
+  const addLabel =
+    inCartQty > 0
+      ? t('cart.addedBtn', { n: inCartQty }, lang)
+      : t('cart.addBtn', undefined, lang);
+
   const blocks: Record<string, string> = {
     tags: renderTagPills(p, lang),
     code: `<h3 class="code">${esc(p.code)}</h3>`,
@@ -148,15 +157,26 @@ function buildItemHtml(p: CatalogProduct): string {
     specs: specSummary.length > 0 ? `<p class="specs">${esc(specSummary.join(' · '))}</p>` : '',
     price: showPrice ? `<p class="public-price">${esc(formatUsd(p.priceUsd))}</p>` : '',
     quote: `
-      <a
-        class="quote"
-        href="${esc(wa(t('wa.quoteModel', { code: p.code, name: locName }, lang)))}"
-        target="_blank"
-        rel="noopener"
-      >
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/></svg>
-        <span class="quote-label">${esc(quoteLabel)}</span>
-      </a>
+      <div class="card-actions">
+        <button
+          type="button"
+          class="add-cart-btn${inCartQty > 0 ? ' is-in-cart' : ''}"
+          data-add-cart="${esc(p.code)}"
+        >
+          <span class="add-cart-plus" aria-hidden="true">${inCartQty > 0 ? '✓' : '+'}</span>
+          <span class="add-cart-label">${esc(addLabel)}</span>
+        </button>
+        <a
+          class="quote-direct"
+          href="${esc(wa(t('wa.quoteModel', { code: p.code, name: locName }, lang)))}"
+          target="_blank"
+          rel="noopener"
+          aria-label="${esc(t('cart.directWaAria', { code: p.code }, lang))}"
+          title="${esc(quoteLabel)}"
+        >
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/></svg>
+        </a>
+      </div>
     `,
   };
 
@@ -454,16 +474,39 @@ if (!reduced) {
 observeCatalogItems(true);
 bindTilt($$('.tile'));
 
+function syncCardCartButtons() {
+  const lang = getLang();
+  const cartMap = new Map(getCart().map((it) => [it.code.toUpperCase(), it.qty]));
+  grid.querySelectorAll<HTMLButtonElement>('.add-cart-btn[data-add-cart]').forEach((btn) => {
+    const code = (btn.dataset.addCart || '').toUpperCase();
+    const qty = cartMap.get(code) ?? 0;
+    btn.classList.toggle('is-in-cart', qty > 0);
+    const plusEl = btn.querySelector<HTMLElement>('.add-cart-plus');
+    const labelEl = btn.querySelector<HTMLElement>('.add-cart-label');
+    if (plusEl) plusEl.textContent = qty > 0 ? '✓' : '+';
+    if (labelEl) {
+      labelEl.textContent =
+        qty > 0
+          ? t('cart.addedBtn', { n: qty }, lang)
+          : t('cart.addBtn', undefined, lang);
+    }
+  });
+}
+
 function renderGridFromCurrent() {
   applyStoreConfigClasses();
   grid.innerHTML = currentProducts.map(buildItemHtml).join('');
   items = $$('#grid .item');
   bindTilt($$('.tile', grid));
   apply(true);
+  syncCardCartButtons();
   if (!query) {
     observeCatalogItems(false);
   }
 }
+
+syncCardCartButtons();
+window.addEventListener('redd:cartchange', syncCardCartButtons);
 
 /* ───────── hidratación completa CMS (Supabase / Modo Local) ───────── */
 (async () => {
@@ -634,6 +677,8 @@ function renderSheetContent(li: HTMLElement) {
 
 function openSheet(li: HTMLElement) {
   activeSheetItem = li;
+  sheetQty = 1;
+  syncSheetQty();
   const lang = getLang();
   const code = li.dataset.code!;
   const locName = translateProductText(li.dataset.name!, lang);
@@ -692,8 +737,71 @@ async function closeSheet() {
   closing = false;
 }
 
+const shQtyMinus = document.querySelector<HTMLButtonElement>('#shQtyMinus');
+const shQtyPlus = document.querySelector<HTMLButtonElement>('#shQtyPlus');
+const shQtyVal = document.querySelector<HTMLElement>('#shQtyVal');
+const shAddCart = document.querySelector<HTMLButtonElement>('#shAddCart');
+const shAddCartLabel = document.querySelector<HTMLElement>('#shAddCartLabel');
+let sheetQty = 1;
+let shAddTimer: number | undefined;
+
+function syncSheetQty() {
+  if (shQtyVal) shQtyVal.textContent = String(sheetQty);
+}
+
+shQtyMinus?.addEventListener('click', () => {
+  sheetQty = Math.max(1, sheetQty - 1);
+  syncSheetQty();
+});
+shQtyPlus?.addEventListener('click', () => {
+  sheetQty = Math.min(999, sheetQty + 1);
+  syncSheetQty();
+});
+
+function getItemCartPayload(li: HTMLElement) {
+  const code = li.dataset.code || '';
+  const name = li.dataset.name || '';
+  const pcsRaw = Number(li.dataset.pcs || 0);
+  const imgEl = li.querySelector<HTMLImageElement>('img');
+  const thumb = imgEl?.getAttribute('src') || li.dataset.img || withBase(`/img/${code}-s.webp`);
+  return {
+    code,
+    name,
+    pcs: Number.isFinite(pcsRaw) && pcsRaw > 0 ? Math.round(pcsRaw) : null,
+    thumb,
+  };
+}
+
+shAddCart?.addEventListener('click', () => {
+  if (!activeSheetItem) return;
+  const payload = getItemCartPayload(activeSheetItem);
+  addToCart(payload, sheetQty);
+  showCartToast(payload.code);
+  if (shAddCartLabel) {
+    shAddCartLabel.textContent = t('cart.addedSheet');
+    shAddCart.classList.add('is-added');
+    clearTimeout(shAddTimer);
+    shAddTimer = window.setTimeout(() => {
+      shAddCartLabel.textContent = t('cart.addSheet');
+      shAddCart.classList.remove('is-added');
+    }, 1500);
+  }
+});
+
 grid.addEventListener('click', (e) => {
-  const tile = (e.target as HTMLElement).closest('.tile');
+  const target = e.target as HTMLElement;
+  const addBtn = target.closest<HTMLButtonElement>('.add-cart-btn[data-add-cart]');
+  if (addBtn) {
+    e.stopPropagation();
+    const li = addBtn.closest<HTMLElement>('.item');
+    if (li) {
+      const payload = getItemCartPayload(li);
+      addToCart(payload, 1);
+      showCartToast(payload.code);
+    }
+    return;
+  }
+  const tile = target.closest('.tile');
   if (tile) openSheet(tile.closest('.item') as HTMLElement);
 });
 shZoom?.addEventListener('click', () => {
@@ -718,6 +826,8 @@ function syncCatalogLang() {
   syncCategoryHeaderAndChips();
   if (currentProducts.length > 0) {
     renderGridFromCurrent();
+  } else {
+    syncCardCartButtons();
   }
   if (sheet.open && activeSheetItem) {
     renderSheetContent(activeSheetItem);

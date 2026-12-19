@@ -70,6 +70,21 @@ const { title, description, active, preload } = Astro.props;
             <button type="button" data-set-lang="es" aria-pressed="true">ES</button>
             <button type="button" data-set-lang="en" aria-pressed="false">EN</button>
           </div>
+          <button
+            type="button"
+            class="cart-btn"
+            id="cartOpenBtn"
+            aria-label="Abrir lista de cotización"
+            data-i18n-aria="cart.openAria"
+          >
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2" />
+              <rect x="9" y="3" width="6" height="4" rx="1" />
+              <path d="M9 12h6M9 16h4" />
+            </svg>
+            <span class="cart-btn-label" data-i18n="cart.navLabel">Cotización</span>
+            <span class="cart-badge" id="cartBadge" hidden>0</span>
+          </button>
           <a class="btn btn-red" data-wa-general href={waLink(generalMsg)} target="_blank" rel="noopener">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/></svg>
             <span class="wa-label">WhatsApp</span>
@@ -127,6 +142,71 @@ const { title, description, active, preload } = Astro.props;
         <span>© {new Date().getFullYear()} REDD · <span data-i18n="footer.rights">Todos los derechos reservados</span></span>
       </div>
     </footer>
+
+    <dialog class="cart-drawer" id="cartDrawer" aria-labelledby="cartDrawerTitle">
+      <div class="cart-drawer-inner">
+        <div class="cart-drawer-head">
+          <div class="cart-head-txt">
+            <h2 id="cartDrawerTitle" data-i18n="cart.title">Tu cotización</h2>
+            <p class="cart-head-meta" id="cartHeadMeta"></p>
+          </div>
+          <button
+            class="sheet-close cart-close"
+            type="button"
+            id="cartClose"
+            aria-label="Cerrar"
+            data-i18n-aria="sheet.close"
+          >
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
+          </button>
+        </div>
+
+        <div class="cart-drawer-body">
+          <div class="cart-empty" id="cartEmpty">
+            <span class="cart-empty-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2" />
+                <rect x="9" y="3" width="6" height="4" rx="1" />
+                <path d="M9 12h6M9 16h4" />
+              </svg>
+            </span>
+            <h3 data-i18n="cart.emptyTitle">Tu lista está vacía</h3>
+            <p data-i18n="cart.emptyDesc">Agrega productos del catálogo para enviarlos todos juntos en un solo mensaje por WhatsApp.</p>
+            <a class="btn btn-ink" id="cartBrowseBtn" href={withBase('/#categorias')} data-i18n="cart.browse">Explorar categorías</a>
+          </div>
+          <ul class="cart-items" id="cartItems"></ul>
+        </div>
+
+        <div class="cart-drawer-foot" id="cartFoot" hidden>
+          <input
+            id="cartNote"
+            class="cart-note-input"
+            type="text"
+            placeholder="Nota opcional: país, ciudad o consulta..."
+            data-i18n-placeholder="cart.notePh"
+            aria-label="Nota opcional"
+            data-i18n-aria="cart.notePh"
+          />
+          <p class="cart-summary" id="cartSummary" aria-live="polite"></p>
+          <a
+            class="btn btn-red cart-send"
+            id="cartWaBtn"
+            href={waLink(generalMsg)}
+            target="_blank"
+            rel="noopener"
+          >
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/></svg>
+            <span data-i18n="cart.sendWa">Enviar cotización por WhatsApp</span>
+          </a>
+          <button type="button" class="cart-clear-btn" id="cartClearBtn" data-i18n="cart.clear">Vaciar lista</button>
+        </div>
+      </div>
+    </dialog>
+
+    <div class="cart-toast" id="cartToast" role="status" aria-live="polite" hidden>
+      <span class="cart-toast-text" id="cartToastText"></span>
+      <button type="button" class="cart-toast-btn" id="cartToastOpen" data-i18n="cart.toastView">Ver lista</button>
+    </div>
 
     <slot name="after" />
     <script>

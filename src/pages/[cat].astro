@@ -80,15 +80,26 @@ const seedProducts = toSeedCatalog();
                 <h3 class="code">{p.code}</h3>
                 <p class="name">{p.name}</p>
                 {p.specs.length > 0 && <p class="specs">{p.specs.join(' · ')}</p>}
-                <a
-                  class="quote"
-                  href={waLink(`Hola REDD, quiero cotizar el modelo ${p.code} (${p.name}).`)}
-                  target="_blank"
-                  rel="noopener"
-                >
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/></svg>
-                  <span class="quote-label"><span data-i18n="wa.quoteBtn">Cotizar</span> {p.code}</span>
-                </a>
+                <div class="card-actions">
+                  <button
+                    type="button"
+                    class="add-cart-btn"
+                    data-add-cart={p.code}
+                  >
+                    <span class="add-cart-plus" aria-hidden="true">+</span>
+                    <span class="add-cart-label" data-i18n="cart.addBtn">Añadir</span>
+                  </button>
+                  <a
+                    class="quote-direct"
+                    href={waLink(`Hola REDD, quiero cotizar el modelo ${p.code} (${p.name}).`)}
+                    target="_blank"
+                    rel="noopener"
+                    aria-label={`Cotizar ${p.code} directo por WhatsApp`}
+                    title="WhatsApp"
+                  >
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/></svg>
+                  </a>
+                </div>
               </div>
             </li>
           );
@@ -157,11 +168,21 @@ const seedProducts = toSeedCatalog();
         <ul class="sheet-specs" id="shSpecs"></ul>
       </div>
       <div class="sheet-foot">
-        <a class="btn btn-red" id="shWa" href="#" target="_blank" rel="noopener">
+        <div class="sheet-cart-row">
+          <div class="sheet-stepper" role="group" aria-label="Cajas" data-i18n-aria="cart.boxesLabel">
+            <button type="button" id="shQtyMinus" aria-label="-">−</button>
+            <span id="shQtyVal">1</span>
+            <button type="button" id="shQtyPlus" aria-label="+">+</button>
+          </div>
+          <button class="btn btn-red" type="button" id="shAddCart">
+            <span aria-hidden="true">+</span>
+            <span id="shAddCartLabel" data-i18n="cart.addSheet">Añadir a la cotización</span>
+          </button>
+        </div>
+        <a class="sheet-wa-link" id="shWa" href="#" target="_blank" rel="noopener">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/></svg>
-          <span data-i18n="sheet.cta">Cotizar este modelo</span>
+          <span data-i18n="cart.directWa">Cotizar solo este modelo por WhatsApp</span>
         </a>
-        <small data-i18n="sheet.note">Se abre WhatsApp con el código del modelo ya escrito.</small>
       </div>
     </div>
   </dialog>

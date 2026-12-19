@@ -105,11 +105,21 @@ const seedProducts = toSeedCatalog();
         <ul class="sheet-specs" id="shSpecs"></ul>
       </div>
       <div class="sheet-foot">
-        <a class="btn btn-red" id="shWa" href="#" target="_blank" rel="noopener">
+        <div class="sheet-cart-row">
+          <div class="sheet-stepper" role="group" aria-label="Cajas" data-i18n-aria="cart.boxesLabel">
+            <button type="button" id="shQtyMinus" aria-label="-">−</button>
+            <span id="shQtyVal">1</span>
+            <button type="button" id="shQtyPlus" aria-label="+">+</button>
+          </div>
+          <button class="btn btn-red" type="button" id="shAddCart">
+            <span aria-hidden="true">+</span>
+            <span id="shAddCartLabel" data-i18n="cart.addSheet">Añadir a la cotización</span>
+          </button>
+        </div>
+        <a class="sheet-wa-link" id="shWa" href="#" target="_blank" rel="noopener">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/></svg>
-          <span data-i18n="sheet.cta">Cotizar este modelo</span>
+          <span data-i18n="cart.directWa">Cotizar solo este modelo por WhatsApp</span>
         </a>
-        <small data-i18n="sheet.note">Se abre WhatsApp con el código del modelo ya escrito.</small>
       </div>
     </div>
   </dialog>

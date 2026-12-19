@@ -19,6 +19,7 @@ declare global {
       heroData?: { code: string; name: string; specs: string[] }[];
       CAT_ID?: string;
       SEED?: CatalogProduct[];
+      PRODUCTS?: CatalogProduct[];
     };
   }
 }
