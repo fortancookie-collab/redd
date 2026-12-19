@@ -60,6 +60,8 @@ const seedProducts = toSeedCatalog();
               data-specs={JSON.stringify(p.specs)}
               data-pcs={p.pcs ?? ''}
               data-catlabel={CAT_LABEL[p.cat]}
+              data-w={p.w}
+              data-h={p.h}
             >
               <button class="tile" type="button" aria-label={`Ver detalle de ${p.code}`}>
                 <span class="hexbg" aria-hidden="true">
@@ -143,7 +145,19 @@ const seedProducts = toSeedCatalog();
       </button>
       <div class="sheet-media">
         <span class="hexbg" aria-hidden="true"><svg viewBox="-4 -4 108 98"><polygon points={HEX} fill="#fdeced" stroke="#fdeced" stroke-width="6" stroke-linejoin="round" /></svg></span>
-        <span id="shSlot" style="display:contents"></span>
+        <button
+          type="button"
+          class="sheet-zoom-trigger"
+          id="shZoom"
+          aria-label="Ampliar foto en pantalla completa"
+          data-i18n-aria="sheet.zoomAria"
+        >
+          <span id="shSlot" style="display:contents"></span>
+          <span class="sheet-zoom-hint" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/><path d="M11 8v6M8 11h6"/></svg>
+            <span data-i18n="sheet.zoom">Ampliar</span>
+          </span>
+        </button>
       </div>
       <div class="sheet-body">
         <span class="cat" id="shCat"></span>

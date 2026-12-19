@@ -110,6 +110,8 @@ export const DICT = {
     'sheet.outOfStock': 'Agotado temporalmente',
     'sheet.cta': 'Cotizar este modelo',
     'sheet.note': 'Se abre WhatsApp con el código del modelo ya escrito.',
+    'sheet.zoom': 'Ampliar',
+    'sheet.zoomAria': 'Ampliar foto en pantalla completa',
   },
   en: {
     'nav.home': 'Home',
@@ -217,6 +219,8 @@ export const DICT = {
     'sheet.outOfStock': 'Temporarily out of stock',
     'sheet.cta': 'Quote this model',
     'sheet.note': 'Opens WhatsApp with the model code prefilled.',
+    'sheet.zoom': 'Zoom',
+    'sheet.zoomAria': 'Open photo fullscreen',
   },
 } as const;
 

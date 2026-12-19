@@ -1,4 +1,6 @@
 import { animate, inView, stagger } from 'motion';
+import PhotoSwipe, { type SlideData } from 'photoswipe';
+import 'photoswipe/style.css';
 import { CAT_LABEL } from '../lib/format';
 import { getLang, t, translateProductText, type I18nKey } from '../lib/i18n';
 import { formatUsd, loadProducts, submitLead, type CatalogProduct } from '../lib/store';
@@ -82,6 +84,8 @@ function buildItemHtml(p: CatalogProduct): string {
       data-price="${showPrice ? esc(formatUsd(p.priceUsd)) : ''}"
       data-new="${p.isNew ? '1' : '0'}"
       data-stock="${p.inStock ? '1' : '0'}"
+      data-w="${p.w ?? 1000}"
+      data-h="${p.h ?? 1000}"
     >
       <button class="tile" type="button" aria-label="${esc(t('cat.viewDetail', { code: p.code }, lang))}">
         <span class="hexbg" aria-hidden="true">
@@ -288,8 +292,87 @@ bindTilt($$('.tile'));
 /* ───────── panel de detalle ───────── */
 const sheet = $<HTMLDialogElement>('#sheet');
 const slot = $('#shSlot');
+const shZoom = document.querySelector<HTMLButtonElement>('#shZoom');
 let closing = false;
 let activeSheetItem: HTMLElement | null = null;
+let activePswp: PhotoSwipe | null = null;
+
+interface LightboxSlide extends SlideData {
+  caption?: string;
+}
+
+function openPhotoLightbox(activeLi: HTMLElement) {
+  if (activePswp) return;
+  const lang = getLang();
+  const visibleItems = items.filter((i) => !i.hidden);
+  const pool = visibleItems.length > 0 ? visibleItems : [activeLi];
+  const currentImgEl = slot.querySelector('img');
+  const activeCode = activeLi.dataset.code || '';
+
+  const dataSource: LightboxSlide[] = pool.map((li) => {
+    const code = li.dataset.code || '';
+    const locName = translateProductText(li.dataset.name || '', lang);
+    const src = li.dataset.img || withBase(`/img/${code}.webp`);
+    const isActive = code === activeCode;
+    const natW = isActive && currentImgEl?.naturalWidth ? currentImgEl.naturalWidth : 0;
+    const natH = isActive && currentImgEl?.naturalHeight ? currentImgEl.naturalHeight : 0;
+    return {
+      src,
+      width: natW || Number(li.dataset.w) || 1000,
+      height: natH || Number(li.dataset.h) || 1000,
+      alt: `${locName} ${code}`,
+      caption: locName ? `${code} · ${locName}` : code,
+    };
+  });
+
+  const startIndex = Math.max(
+    0,
+    pool.findIndex((li) => (li.dataset.code || '') === activeCode),
+  );
+
+  // Limpiar cualquier transform residual para que position:fixed cubra toda la pantalla.
+  sheet.style.transform = '';
+
+  const pswp = new PhotoSwipe({
+    dataSource,
+    index: startIndex,
+    appendToEl: sheet,
+    bgOpacity: 0.94,
+    showHideAnimationType: 'zoom',
+    padding: { top: 56, bottom: 76, left: 16, right: 16 },
+    initialZoomLevel: 'fit',
+    secondaryZoomLevel: 2,
+    maxZoomLevel: 3.5,
+    wheelToZoom: true,
+    closeTitle: t('sheet.close', undefined, lang),
+  });
+
+  pswp.on('uiRegister', () => {
+    pswp.ui?.registerElement({
+      name: 'redd-caption',
+      order: 9,
+      isButton: false,
+      appendTo: 'root',
+      html: '',
+      onInit: (el, instance) => {
+        el.className = 'pswp__redd-caption';
+        const update = () => {
+          const data = instance.currSlide?.data as LightboxSlide | undefined;
+          el.textContent = data?.caption ?? '';
+        };
+        instance.on('change', update);
+        update();
+      },
+    });
+  });
+
+  pswp.on('destroy', () => {
+    activePswp = null;
+  });
+
+  activePswp = pswp;
+  pswp.init();
+}
 
 function renderSheetContent(li: HTMLElement) {
   const lang = getLang();
@@ -339,11 +422,16 @@ function openSheet(li: HTMLElement) {
   sheet.scrollTop = 0;
   $('.sheet-inner', sheet).scrollTop = 0;
   if (!reduced) {
-    const mobile = matchMedia('(max-width: 560px)').matches;
-    animate(sheet, mobile ? { y: ['100%', '0%'] } : { x: ['100%', '0%'] }, {
+    const mobile = matchMedia('(max-width: 640px)').matches;
+    const anim = animate(sheet, mobile ? { y: ['100%', '0%'] } : { x: ['100%', '0%'] }, {
       duration: 0.55,
       ease: EASE,
     });
+    anim.finished
+      .then(() => {
+        if (sheet.open && !closing) sheet.style.transform = '';
+      })
+      .catch(() => {});
     animate(
       img,
       { opacity: [0, 1], scale: [0.88, 1], y: [24, 0] },
@@ -360,8 +448,11 @@ function openSheet(li: HTMLElement) {
 async function closeSheet() {
   if (closing || !sheet.open) return;
   closing = true;
+  if (activePswp) {
+    activePswp.close();
+  }
   if (!reduced) {
-    const mobile = matchMedia('(max-width: 560px)').matches;
+    const mobile = matchMedia('(max-width: 640px)').matches;
     try {
       await animate(sheet, mobile ? { y: '100%' } : { x: '100%' }, {
         duration: 0.32,
@@ -378,12 +469,20 @@ grid.addEventListener('click', (e) => {
   const tile = (e.target as HTMLElement).closest('.tile');
   if (tile) openSheet(tile.closest('.item') as HTMLElement);
 });
+shZoom?.addEventListener('click', () => {
+  if (activeSheetItem) openPhotoLightbox(activeSheetItem);
+});
 $('#shClose').addEventListener('click', closeSheet);
 sheet.addEventListener('cancel', (e) => {
   e.preventDefault();
+  if (activePswp) {
+    activePswp.close();
+    return;
+  }
   closeSheet();
 });
 sheet.addEventListener('click', (e) => {
+  if (activePswp) return;
   if (e.target === sheet) closeSheet();
 });
 
