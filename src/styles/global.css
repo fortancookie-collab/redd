@@ -15,9 +15,9 @@
   --body: 'Figtree Variable', system-ui, sans-serif;
 
   --ease: cubic-bezier(0.16, 1, 0.3, 1);
-  --gutter: clamp(1.25rem, 4vw, 3.5rem);
-  --maxw: 1440px;
-  --header-h: 72px;
+  --gutter: clamp(1.25rem, 3vw, 2.75rem);
+  --maxw: 1680px;
+  --header-h: 78px;
 }
 
 *,
@@ -31,6 +31,16 @@ html {
   scroll-padding-top: calc(var(--header-h) + 64px);
   -webkit-text-size-adjust: 100%;
   -webkit-tap-highlight-color: transparent;
+}
+@media (min-width: 1500px) {
+  html {
+    font-size: 17.5px;
+  }
+}
+@media (max-width: 760px) {
+  :root {
+    --header-h: 70px;
+  }
 }
 
 body {
@@ -1500,7 +1510,7 @@ dialog.sheet::backdrop {
 /* ───────── hero como banner ───────── */
 .hero {
   min-height: 0;
-  width: min(calc(100% - 2 * var(--gutter)), var(--maxw));
+  width: min(calc(100% - 2 * var(--gutter)), calc(var(--maxw) - 2 * var(--gutter)));
   margin: calc(var(--header-h) + 0.75rem) auto 0;
   padding: 0;
   border-radius: 32px;
@@ -1615,7 +1625,7 @@ dialog.sheet::backdrop {
 
 /* ───────── hero: solo la foto como banner ───────── */
 .hero {
-  height: clamp(300px, 44vw, 640px);
+  height: clamp(360px, 46vw, 720px);
   background: #d4d4d7;
   display: block;
   grid-template-areas: none;
@@ -1675,7 +1685,7 @@ dialog.sheet::backdrop {
   translate: none;
   text-align: left;
   width: auto;
-  padding: 0.7rem 1rem;
+  padding: 0.85rem 1.2rem;
   border-radius: 16px;
   background: rgba(255, 255, 255, 0.82);
   backdrop-filter: blur(10px);
@@ -1683,11 +1693,11 @@ dialog.sheet::backdrop {
 }
 .hero .hero-label .code {
   color: var(--ink);
-  font-size: 1.15rem;
+  font-size: 1.26rem;
 }
 .hero .hero-label .name {
   color: var(--ink-2);
-  font-size: 0.85rem;
+  font-size: 0.92rem;
 }
 .hero .hero-dots {
   right: clamp(1rem, 2.5vw, 2rem);
