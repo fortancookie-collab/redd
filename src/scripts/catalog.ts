@@ -1,22 +1,44 @@
 import { animate, inView, stagger } from 'motion';
 import PhotoSwipe, { type SlideData } from 'photoswipe';
 import 'photoswipe/style.css';
+import {
+  DEFAULT_SITE_SETTINGS,
+  categoryHref,
+  type CategoryRecord,
+  type SiteSettingsRecord,
+  type TagRecord,
+} from '../lib/cms-defaults';
 import { CAT_LABEL } from '../lib/format';
-import { getLang, t, translateProductText, type I18nKey } from '../lib/i18n';
-import { formatUsd, loadProducts, submitLead, type CatalogProduct } from '../lib/store';
+import { getLang, t, translateProductText } from '../lib/i18n';
+import {
+  formatUsd,
+  loadCategories,
+  loadProducts,
+  loadSiteSettings,
+  loadTags,
+  submitLead,
+  type CatalogProduct,
+} from '../lib/store';
 import { withBase } from '../lib/url';
 import { initEarlyAccessForms } from './early-access';
 
-const WA = window.__REDD.WA;
-const CAT_ID = window.__REDD.CAT_ID ?? '';
+const params = new URLSearchParams(location.search);
+let activeCatSlug = window.__REDD.CAT_ID || params.get('cat') || 'cargadores';
 const SEED = window.__REDD.SEED ?? [];
+
+let waNumber = window.__REDD.WA;
+let allCategories: CategoryRecord[] = [];
+let allTags: TagRecord[] = [];
+let siteSettings: SiteSettingsRecord = { ...DEFAULT_SITE_SETTINGS };
+let currentProducts: CatalogProduct[] = [];
+
 const $ = <T extends HTMLElement>(s: string, r: ParentNode = document) => r.querySelector(s) as T;
 const $$ = <T extends HTMLElement>(s: string, r: ParentNode = document) =>
   Array.from(r.querySelectorAll(s)) as T[];
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const finePointer = matchMedia('(hover: hover) and (pointer: fine)').matches;
 const EASE = [0.16, 1, 0.3, 1] as const;
-const wa = (msg: string) => `https://wa.me/${WA}?text=${encodeURIComponent(msg)}`;
+const wa = (msg: string) => `https://wa.me/${waNumber}?text=${encodeURIComponent(msg)}`;
 const norm = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 const esc = (s: string) =>
   s
@@ -43,6 +65,36 @@ let query = '';
 let shown = items.length;
 let ticket = 0;
 
+function getCategoryBySlug(slug: string): CategoryRecord | undefined {
+  return allCategories.find((c) => c.slug === slug);
+}
+
+function getTagBySlug(slug: string): TagRecord | undefined {
+  return allTags.find((tag) => tag.slug === slug);
+}
+
+function getSpecSummary(p: CatalogProduct, lang: 'es' | 'en'): string[] {
+  const fromStd = Object.values(p.specValues ?? {}).filter(Boolean);
+  const fromLegacy = (p.specs ?? []).map((s) => translateProductText(s, lang));
+  return Array.from(new Set([...fromStd, ...fromLegacy]));
+}
+
+function renderTagPills(p: CatalogProduct, lang: 'es' | 'en'): string {
+  const slugs = new Set(p.tags ?? []);
+  if (p.isNew && !slugs.has('nuevo')) slugs.add('nuevo');
+  const html: string[] = [];
+  for (const slug of slugs) {
+    const tag = getTagBySlug(slug);
+    if (!tag || !tag.active) continue;
+    const label = lang === 'en' ? tag.nameEn || tag.name : tag.name;
+    html.push(
+      `<span class="card-tag-pill" style="background:${esc(tag.bgColor)};color:${esc(tag.textColor)}">${esc(label)}</span>`,
+    );
+  }
+  if (!html.length) return '';
+  return `<div class="card-tags">${html.join('')}</div>`;
+}
+
 function bindTilt(tiles: HTMLElement[]) {
   if (!finePointer || reduced) return;
   tiles.forEach((tile) => {
@@ -62,14 +114,57 @@ function bindTilt(tiles: HTMLElement[]) {
 
 function buildItemHtml(p: CatalogProduct): string {
   const lang = getLang();
-  const catLabel = CAT_LABEL[p.cat] || 'Catálogo';
+  const catObj = getCategoryBySlug(p.cat);
+  const catLabel = catObj
+    ? lang === 'en'
+      ? catObj.labelEn || catObj.label
+      : catObj.label
+    : CAT_LABEL[p.cat] || p.cat;
   const locName = translateProductText(p.name, lang);
-  const locSpecs = p.specs.map((s) => translateProductText(s, lang));
-  const hay = [p.code, p.name, locName, ...p.specs, ...locSpecs, catLabel].join(' ');
-  const thumb = p.thumbUrl || p.thumbPath || p.imageUrl || p.imagePath || withBase(`/img/${p.code}-s.webp`);
+  const specSummary = getSpecSummary(p, lang);
+  const hay = [
+    p.code,
+    p.name,
+    locName,
+    ...(p.specs ?? []),
+    ...Object.values(p.specValues ?? {}),
+    ...(p.tags ?? []),
+    catLabel,
+  ].join(' ');
+  const thumb =
+    p.thumbUrl || p.thumbPath || p.imageUrl || p.imagePath || withBase(`/img/${p.code}-s.webp`);
   const full = p.imageUrl || p.imagePath || withBase(`/img/${p.code}.webp`);
   const showPrice = p.showPricePublic && p.priceUsd != null;
-  const quoteLabel = `${t('wa.quoteBtn', undefined, lang)} ${p.code}`;
+  const quoteWord =
+    lang === 'en'
+      ? siteSettings.storeConfig.quoteTextEn || 'Quote'
+      : siteSettings.storeConfig.quoteTextEs || 'Cotizar';
+  const quoteLabel = `${quoteWord} ${p.code}`;
+
+  const blocks: Record<string, string> = {
+    tags: renderTagPills(p, lang),
+    code: `<h3 class="code">${esc(p.code)}</h3>`,
+    name: `<p class="name">${esc(locName)}</p>`,
+    specs: specSummary.length > 0 ? `<p class="specs">${esc(specSummary.join(' · '))}</p>` : '',
+    price: showPrice ? `<p class="public-price">${esc(formatUsd(p.priceUsd))}</p>` : '',
+    quote: `
+      <a
+        class="quote"
+        href="${esc(wa(t('wa.quoteModel', { code: p.code, name: locName }, lang)))}"
+        target="_blank"
+        rel="noopener"
+      >
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/></svg>
+        <span class="quote-label">${esc(quoteLabel)}</span>
+      </a>
+    `,
+  };
+
+  const metaHtml = siteSettings.cardLayout
+    .filter((b) => b.visible)
+    .map((b) => blocks[b.id] ?? '')
+    .join('');
+
   return `
     <li
       class="item${p.inStock ? '' : ' is-out'}"
@@ -77,7 +172,9 @@ function buildItemHtml(p: CatalogProduct): string {
       data-cat="${esc(p.cat)}"
       data-hay="${esc(hay)}"
       data-name="${esc(p.name)}"
-      data-specs="${esc(JSON.stringify(p.specs))}"
+      data-specs="${esc(JSON.stringify(p.specs ?? []))}"
+      data-specvalues="${esc(JSON.stringify(p.specValues ?? {}))}"
+      data-tags="${esc(JSON.stringify(p.tags ?? []))}"
       data-pcs="${p.pcs ?? ''}"
       data-catlabel="${esc(catLabel)}"
       data-img="${esc(full)}"
@@ -96,28 +193,51 @@ function buildItemHtml(p: CatalogProduct): string {
         </span>
         ${p.isNew ? `<span class="badge-new">${esc(t('cat.badgeNew', undefined, lang))}</span>` : ''}
         ${!p.inStock ? `<span class="badge-out">${esc(t('cat.badgeOut', undefined, lang))}</span>` : ''}
-        ${p.pcs ? `<span class="pcs">${p.pcs} PCS</span>` : ''}
+        ${siteSettings.storeConfig.showPcs && p.pcs ? `<span class="pcs">${p.pcs} PCS</span>` : ''}
         <span class="open-hint" aria-hidden="true">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M7 7h10v10"/></svg>
         </span>
       </button>
       <div class="meta">
-        <h3 class="code">${esc(p.code)}</h3>
-        <p class="name">${esc(locName)}</p>
-        ${locSpecs.length > 0 ? `<p class="specs">${esc(locSpecs.join(' · '))}</p>` : ''}
-        ${showPrice ? `<p class="public-price">${esc(formatUsd(p.priceUsd))}</p>` : ''}
-        <a
-          class="quote"
-          href="${esc(wa(t('wa.quoteModel', { code: p.code, name: locName }, lang)))}"
-          target="_blank"
-          rel="noopener"
-        >
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/></svg>
-          <span class="quote-label">${esc(quoteLabel)}</span>
-        </a>
+        ${metaHtml}
       </div>
     </li>
   `;
+}
+
+function applyStoreConfigClasses() {
+  grid.classList.toggle('grid-cols-4', siteSettings.storeConfig.gridCols === 4);
+  grid.classList.toggle('img-fit-contain', siteSettings.storeConfig.imageFit === 'contain');
+}
+
+function syncCategoryHeaderAndChips() {
+  const lang = getLang();
+  const catObj = getCategoryBySlug(activeCatSlug);
+  const label = catObj
+    ? lang === 'en'
+      ? catObj.labelEn || catObj.label
+      : catObj.label
+    : CAT_LABEL[activeCatSlug] || activeCatSlug;
+  const blurb = catObj ? (lang === 'en' ? catObj.blurbEn || catObj.blurb : catObj.blurb) : '';
+
+  document.title = t('cat.title', { label }, lang);
+  const titleEl = document.getElementById('catTitle');
+  if (titleEl) titleEl.textContent = label;
+  const crumbEl = document.getElementById('catCrumb');
+  if (crumbEl) crumbEl.textContent = label;
+  const blurbEl = document.getElementById('catBlurb');
+  if (blurbEl && blurb) blurbEl.textContent = blurb;
+
+  const chipsNav = document.querySelector<HTMLElement>('.chips');
+  if (chipsNav && allCategories.length > 0) {
+    chipsNav.innerHTML = allCategories
+      .map((c) => {
+        const cLabel = lang === 'en' ? c.labelEn || c.label : c.label;
+        const isCurrent = c.slug === activeCatSlug;
+        return `<a class="chip" href="${esc(categoryHref(c.slug))}"${isCurrent ? ' aria-current="page"' : ''}>${esc(cLabel)}</a>`;
+      })
+      .join('');
+  }
 }
 
 function matches(it: HTMLElement) {
@@ -176,8 +296,8 @@ $('#clear').addEventListener('click', () => {
   input.focus();
 });
 addEventListener('keydown', (e) => {
-  const t = e.target as HTMLElement;
-  if (e.key === '/' && !/input|textarea/i.test(t.tagName)) {
+  const tEl = e.target as HTMLElement;
+  if (e.key === '/' && !/input|textarea/i.test(tEl.tagName)) {
     e.preventDefault();
     input.focus();
     input.select();
@@ -208,7 +328,7 @@ emptyNotifyForm?.addEventListener('submit', async (e) => {
     await submitLead({
       name: `Cliente buscando "${term || 'modelo'}"`,
       whatsapp,
-      interests: [CAT_LABEL[CAT_ID] || 'Todo'],
+      interests: [activeCatSlug],
       source: 'busqueda_sin_resultado',
       productCode: term || undefined,
     });
@@ -217,8 +337,7 @@ emptyNotifyForm?.addEventListener('submit', async (e) => {
     emptyNotifyMsg.hidden = false;
     emptyNotifyForm.reset();
   } catch (err) {
-    emptyNotifyMsg.textContent =
-      err instanceof Error ? err.message : t('cat.notifyErr');
+    emptyNotifyMsg.textContent = err instanceof Error ? err.message : t('cat.notifyErr');
     emptyNotifyMsg.classList.add('is-err');
     emptyNotifyMsg.hidden = false;
   } finally {
@@ -257,39 +376,44 @@ if (!reduced) {
 
 bindTilt($$('.tile'));
 
-/* ───────── hidratación desde Supabase / Modo Local ───────── */
+function renderGridFromCurrent() {
+  applyStoreConfigClasses();
+  grid.innerHTML = currentProducts.map(buildItemHtml).join('');
+  items = $$('#grid .item');
+  bindTilt($$('.tile', grid));
+  apply(true);
+}
+
+/* ───────── hidratación completa CMS (Supabase / Modo Local) ───────── */
 (async () => {
   try {
-    const all = await loadProducts(SEED);
-    const catProducts = all.filter((p) => p.cat === CAT_ID);
-    const currentCodes = items.map((el) => el.dataset.code).join('|');
-    const nextSig = catProducts
-      .map(
-        (p) =>
-          `${p.code}:${p.name}:${p.pcs ?? ''}:${p.isNew ? 1 : 0}:${p.inStock ? 1 : 0}:${p.showPricePublic ? p.priceUsd ?? '' : ''}:${p.imageUrl ?? p.imagePath}`,
-      )
-      .join('|');
-    const hasCustomChange =
-      catProducts.map((p) => p.code).join('|') !== currentCodes ||
-      catProducts.some(
-        (p) =>
-          p.isNew ||
-          !p.inStock ||
-          (p.showPricePublic && p.priceUsd != null) ||
-          (p.imageUrl && p.imageUrl !== withBase(`/img/${p.code}.webp`)),
-      );
-    if (hasCustomChange && nextSig) {
-      grid.innerHTML = catProducts.map(buildItemHtml).join('');
-      items = $$('#grid .item');
-      bindTilt($$('.tile', grid));
-      apply(true);
+    const [cats, tags, settings, all] = await Promise.all([
+      loadCategories(),
+      loadTags(),
+      loadSiteSettings(),
+      loadProducts(SEED),
+    ]);
+    allCategories = cats;
+    allTags = tags;
+    siteSettings = settings;
+    if (settings.whatsappNumber) {
+      waNumber = settings.whatsappNumber;
+      window.__REDD.WA = settings.whatsappNumber;
     }
+
+    if (!window.__REDD.CAT_ID && !params.get('cat') && allCategories.length > 0) {
+      activeCatSlug = allCategories[0].slug;
+    }
+
+    syncCategoryHeaderAndChips();
+    currentProducts = all.filter((p) => p.cat === activeCatSlug);
+    renderGridFromCurrent();
   } catch (err) {
     console.warn('Usando catálogo estático (no se pudo sincronizar):', err);
   }
 })();
 
-/* ───────── panel de detalle ───────── */
+/* ───────── panel de detalle + PhotoSwipe lightbox ───────── */
 const sheet = $<HTMLDialogElement>('#sheet');
 const slot = $('#shSlot');
 const shZoom = document.querySelector<HTMLButtonElement>('#shZoom');
@@ -330,7 +454,6 @@ function openPhotoLightbox(activeLi: HTMLElement) {
     pool.findIndex((li) => (li.dataset.code || '') === activeCode),
   );
 
-  // Limpiar cualquier transform residual para que position:fixed cubra toda la pantalla.
   sheet.style.transform = '';
 
   const pswp = new PhotoSwipe({
@@ -379,27 +502,50 @@ function renderSheetContent(li: HTMLElement) {
   const code = li.dataset.code!;
   const rawName = li.dataset.name!;
   const rawSpecs: string[] = JSON.parse(li.dataset.specs || '[]');
+  const specValues: Record<string, string> = JSON.parse(li.dataset.specvalues || '{}');
   const locName = translateProductText(rawName, lang);
-  const locSpecs = rawSpecs.map((s) => translateProductText(s, lang));
-  const catKey = `cat.${li.dataset.cat || CAT_ID}.label` as I18nKey;
-  const catLabel = t(catKey, undefined, lang);
+  const catObj = getCategoryBySlug(li.dataset.cat || activeCatSlug);
+  const catLabel = catObj
+    ? lang === 'en'
+      ? catObj.labelEn || catObj.label
+      : catObj.label
+    : CAT_LABEL[li.dataset.cat || activeCatSlug] || activeCatSlug;
   const pcs = li.dataset.pcs;
   const price = li.dataset.price;
   const inStock = li.dataset.stock !== '0';
+
   $('#shCode').textContent = code;
   $('#shName').textContent = locName;
   $('#shCat').textContent = catLabel;
+
   const rows: [string, string][] = [
     [t('sheet.model', undefined, lang), code],
     [t('sheet.type', undefined, lang), catLabel],
   ];
-  locSpecs.forEach((s) => rows.push([t('sheet.feature', undefined, lang), s]));
+
+  // Campos estándar de la categoría primero (con etiquetas claras)
+  if (catObj?.specFields?.length) {
+    for (const def of catObj.specFields) {
+      const val = specValues[def.key];
+      if (val) {
+        rows.push([lang === 'en' ? def.labelEn || def.label : def.label, val]);
+      }
+    }
+  } else {
+    for (const [k, v] of Object.entries(specValues)) {
+      rows.push([k, v]);
+    }
+  }
+
+  rawSpecs.forEach((s) => rows.push([t('sheet.feature', undefined, lang), translateProductText(s, lang)]));
   if (pcs) rows.push([t('sheet.qty', undefined, lang), `${pcs} PCS`]);
   if (price) rows.push([t('sheet.price', undefined, lang), price]);
   if (!inStock) rows.push([t('sheet.availability', undefined, lang), t('sheet.outOfStock', undefined, lang)]);
+
   $('#shSpecs').innerHTML = rows
     .map(([k, v]) => `<li><span>${esc(k)}</span><span>${esc(v)}</span></li>`)
     .join('');
+
   ($('#shWa') as HTMLAnchorElement).href = wa(
     t('wa.quoteModel', { code, name: locName }, lang),
   );
@@ -488,38 +634,16 @@ sheet.addEventListener('click', (e) => {
 
 /* ───────── sincronización de idioma en catálogo ───────── */
 function syncCatalogLang() {
-  const lang = getLang();
-  const catLabel = t(`cat.${CAT_ID}.label` as I18nKey, undefined, lang);
-  document.title = t('cat.title', { label: catLabel }, lang);
-  items.forEach((li) => {
-    const code = li.dataset.code || '';
-    const rawName = li.dataset.name || '';
-    const rawSpecs: string[] = JSON.parse(li.dataset.specs || '[]');
-    const locName = translateProductText(rawName, lang);
-    const locSpecs = rawSpecs.map((s) => translateProductText(s, lang));
-    const nmEl = li.querySelector('.meta .name');
-    if (nmEl) nmEl.textContent = locName;
-    const spEl = li.querySelector('.meta .specs');
-    if (spEl) spEl.textContent = locSpecs.join(' · ');
-    const badgeNew = li.querySelector('.badge-new');
-    if (badgeNew) badgeNew.textContent = t('cat.badgeNew', undefined, lang);
-    const badgeOut = li.querySelector('.badge-out');
-    if (badgeOut) badgeOut.textContent = t('cat.badgeOut', undefined, lang);
-    const tile = li.querySelector('.tile');
-    if (tile) tile.setAttribute('aria-label', t('cat.viewDetail', { code }, lang));
-    const qLink = li.querySelector<HTMLAnchorElement>('a.quote');
-    if (qLink) {
-      qLink.href = wa(t('wa.quoteModel', { code, name: locName }, lang));
-      const labelEl = qLink.querySelector('.quote-label') || qLink.querySelector('span');
-      if (labelEl) labelEl.textContent = `${t('wa.quoteBtn', undefined, lang)} ${code}`;
-    }
-  });
+  syncCategoryHeaderAndChips();
+  if (currentProducts.length > 0) {
+    renderGridFromCurrent();
+  }
   if (sheet.open && activeSheetItem) {
     renderSheetContent(activeSheetItem);
   }
   const rawQ = input.value.trim();
   if (empty.classList.contains('show') && rawQ) {
-    ($('#emptyWa') as HTMLAnchorElement).href = wa(t('wa.askMissing', { q: rawQ }, lang));
+    ($('#emptyWa') as HTMLAnchorElement).href = wa(t('wa.askMissing', { q: rawQ }));
   }
 }
 syncCatalogLang();

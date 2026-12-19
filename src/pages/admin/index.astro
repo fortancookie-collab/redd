@@ -20,7 +20,7 @@ const seedProducts = toSeedCatalog();
     <header class="adm-header">
       <div class="adm-wrap">
         <a class="adm-brand" href={withBase('/')}>
-          <img src={withBase('/logo.svg')} alt="" width="36" height="36" />
+          <img src={withBase('/logo.svg')} alt="" width="44" height="44" />
           <span class="adm-brand-txt">
             <b>REDD</b>
             <span>Panel Admin</span>
@@ -28,7 +28,7 @@ const seedProducts = toSeedCatalog();
         </a>
         <div class="adm-header-actions">
           <span class="mode-pill" id="modePill">Modo Local de Prueba</span>
-          <a class="adm-btn adm-btn-line adm-btn-sm" href={withBase('/')}>Ver catálogo</a>
+          <a class="adm-btn adm-btn-line adm-btn-sm" href={withBase('/')} target="_blank" rel="noopener">Ver tienda</a>
           <button class="adm-btn adm-btn-ink adm-btn-sm" type="button" id="logoutBtn" hidden>Cerrar sesión</button>
         </div>
       </div>
@@ -37,19 +37,19 @@ const seedProducts = toSeedCatalog();
     <!-- ═════════ AUTH GATE ═════════ -->
     <section class="adm-gate" id="authGate">
       <div class="adm-gate-card" id="demoGate" hidden>
-        <img src={withBase('/logo.svg')} alt="" width="44" height="44" />
+        <img src={withBase('/logo.svg')} alt="" width="48" height="48" />
         <h1>Panel de Gestión</h1>
         <p>
-          Administra productos, precios en <strong>USD ($)</strong>, fotos y los clientes potenciales de la lista de Acceso Anticipado.
+          Administra productos, categorías con estándares, etiquetas, orden visual en tiempo real y clientes potenciales de REDD.
         </p>
         <div class="adm-note-box">
-          <strong>Modo Local de Prueba activo.</strong> Todavía no se detectan <code>PUBLIC_SUPABASE_URL</code> y <code>PUBLIC_SUPABASE_PUBLISHABLE_KEY</code> en <code>.env</code>. Todo lo que pruebes se guarda en este navegador. Cuando conectes tu proyecto <code>redd</code> en Supabase siguiendo <code>SUPABASE_SETUP.md</code>, se activará el login real con Supabase Auth.
+          <strong>Modo Local de Prueba activo.</strong> Todavía no se detectan <code>PUBLIC_SUPABASE_URL</code> y <code>PUBLIC_SUPABASE_PUBLISHABLE_KEY</code> en <code>.env</code>. Todo lo que pruebes se guarda en este navegador.
         </div>
         <button class="adm-btn adm-btn-red" type="button" id="enterDemoBtn">Entrar en Modo Prueba Local</button>
       </div>
 
       <div class="adm-gate-card" id="loginGate" hidden>
-        <img src={withBase('/logo.svg')} alt="" width="44" height="44" />
+        <img src={withBase('/logo.svg')} alt="" width="48" height="48" />
         <h1>Iniciar sesión</h1>
         <p>Acceso exclusivo para administradores (Supabase Auth).</p>
         <form class="adm-form-stack" id="loginForm" novalidate>
@@ -70,8 +70,15 @@ const seedProducts = toSeedCatalog();
     <!-- ═════════ DASHBOARD ═════════ -->
     <main class="adm-wrap adm-main" id="dashboard" hidden>
       <div class="adm-demo-banner" id="demoBanner" hidden>
-        <span><strong>Modo Local de Prueba:</strong> los cambios se guardan solo en este navegador hasta conectar tu proyecto de Supabase (ver <code>SUPABASE_SETUP.md</code>).</span>
+        <span><strong>Modo Local de Prueba:</strong> los cambios se guardan solo en este navegador hasta conectar Supabase (ver <code>SUPABASE_SETUP.md</code>).</span>
         <button class="adm-btn adm-btn-line adm-btn-sm" type="button" id="resetDemoBtn">Restaurar datos demo</button>
+      </div>
+
+      <div class="adm-sql-banner" id="sqlBanner" hidden>
+        <span>
+          <strong>Actualización rápida disponible en Supabase:</strong> ejecuta <code>0002_cms_categories_tags_layout.sql</code> en tu SQL Editor para guardar nuevas categorías, estándares, etiquetas y orden visual en la nube. Mientras tanto, tus cambios funcionan localmente.
+        </span>
+        <button class="adm-btn adm-btn-ink adm-btn-sm" type="button" id="copySqlBtn">Copiar SQL</button>
       </div>
 
       <section class="adm-kpis" aria-label="Resumen">
@@ -80,8 +87,8 @@ const seedProducts = toSeedCatalog();
           <b id="kpiProducts">0</b>
         </div>
         <div class="kpi-card">
-          <span>Nuevos ingresos</span>
-          <b id="kpiNew">0</b>
+          <span>Categorías / Etiquetas</span>
+          <b id="kpiCatsTags">0 / 0</b>
         </div>
         <div class="kpi-card">
           <span>Sin stock</span>
@@ -95,36 +102,69 @@ const seedProducts = toSeedCatalog();
 
       <div class="adm-tabs" role="tablist" aria-label="Secciones de administración">
         <button class="adm-tab" type="button" role="tab" id="tabProducts" aria-controls="panelProducts" aria-selected="true">
-          Catálogo <span class="tab-count" id="tabProdCount">0</span>
+          Productos <span class="tab-count" id="tabProdCount">0</span>
+        </button>
+        <button class="adm-tab" type="button" role="tab" id="tabCategories" aria-controls="panelCategories" aria-selected="false">
+          Categorías y Estándares <span class="tab-count" id="tabCatCount">0</span>
+        </button>
+        <button class="adm-tab" type="button" role="tab" id="tabTags" aria-controls="panelTags" aria-selected="false">
+          Etiquetas <span class="tab-count" id="tabTagCount">0</span>
+        </button>
+        <button class="adm-tab" type="button" role="tab" id="tabDesign" aria-controls="panelDesign" aria-selected="false">
+          Diseño y Vista Previa
         </button>
         <button class="adm-tab" type="button" role="tab" id="tabLeads" aria-controls="panelLeads" aria-selected="false">
           Leads / Lista VIP <span class="tab-count" id="tabLeadCount">0</span>
         </button>
       </div>
 
-      <!-- TAB 1: PRODUCTOS -->
+      <!-- ═════════ TAB 1: PRODUCTOS ═════════ -->
       <section class="adm-panel" id="panelProducts" role="tabpanel" aria-labelledby="tabProducts">
         <div class="adm-toolbar">
           <div class="adm-filters">
-            <input class="adm-search" id="prodSearch" type="search" placeholder="Buscar por código o nombre…" />
+            <input class="adm-search" id="prodSearch" type="search" placeholder="Buscar por código, nombre o etiqueta…" />
             <select class="adm-select" id="prodCatFilter" aria-label="Filtrar por categoría">
               <option value="all">Todas las categorías</option>
-              <option value="cargadores">Cargadores</option>
-              <option value="cables">Cables</option>
-              <option value="audifonos">Audífonos</option>
-              <option value="otros">Otros</option>
+            </select>
+            <select class="adm-select" id="prodStockFilter" aria-label="Filtrar por estado">
+              <option value="all">Todos los estados</option>
+              <option value="instock">En stock</option>
+              <option value="out">Agotados</option>
+              <option value="hidden">Ocultos</option>
             </select>
           </div>
-          <button class="adm-btn adm-btn-red" type="button" id="newProductBtn">+ Nuevo producto</button>
+          <div class="adm-toolbar-actions">
+            <button class="adm-btn adm-btn-line adm-btn-sm" type="button" id="importSeedBtn">Importar catálogo base</button>
+            <button class="adm-btn adm-btn-line adm-btn-sm" type="button" id="exportProdsCsvBtn">Exportar CSV</button>
+            <button class="adm-btn adm-btn-red" type="button" id="newProductBtn">+ Nuevo producto</button>
+          </div>
+        </div>
+
+        <div class="adm-bulk-bar" id="bulkBar" hidden>
+          <span><strong id="bulkCount">0</strong> seleccionados</span>
+          <div class="adm-bulk-controls">
+            <select class="adm-select" id="bulkCatSelect" aria-label="Mover a categoría">
+              <option value="">Cambiar categoría…</option>
+            </select>
+            <select class="adm-select" id="bulkTagSelect" aria-label="Añadir etiqueta">
+              <option value="">Asignar etiqueta…</option>
+            </select>
+            <button class="adm-btn adm-btn-line adm-btn-sm" type="button" id="bulkInStockBtn">En stock</button>
+            <button class="adm-btn adm-btn-line adm-btn-sm" type="button" id="bulkOutStockBtn">Agotado</button>
+            <button class="adm-btn adm-btn-line adm-btn-sm" type="button" id="bulkHideBtn">Ocultar</button>
+            <button class="adm-btn adm-btn-line adm-btn-sm" type="button" id="bulkClearBtn">Cancelar</button>
+          </div>
         </div>
 
         <div class="adm-table-wrap">
           <table class="adm-table">
             <thead>
               <tr>
+                <th style="width:42px"><input type="checkbox" id="selectAllProds" aria-label="Seleccionar todos" /></th>
+                <th>Orden</th>
                 <th>Foto</th>
                 <th>Código</th>
-                <th>Producto</th>
+                <th>Producto / Estándar / Etiquetas</th>
                 <th>Categoría</th>
                 <th>PCS</th>
                 <th>Precio USD</th>
@@ -137,11 +177,114 @@ const seedProducts = toSeedCatalog();
         </div>
         <div class="adm-empty" id="prodEmpty" hidden>
           <h3>Sin productos que coincidan</h3>
-          <p>Prueba otra búsqueda o crea un nuevo modelo con el botón “+ Nuevo producto”.</p>
+          <p>Prueba otra búsqueda o crea un nuevo modelo con “+ Nuevo producto”.</p>
         </div>
       </section>
 
-      <!-- TAB 2: LEADS -->
+      <!-- ═════════ TAB 2: CATEGORÍAS Y ESTÁNDARES ═════════ -->
+      <section class="adm-panel" id="panelCategories" role="tabpanel" aria-labelledby="tabCategories" hidden>
+        <div class="adm-section-head">
+          <div>
+            <h2>Categorías y Estándares de Especificaciones</h2>
+            <p>Crea nuevas categorías, ordénalas y define los campos estándar que se pedirán al crear un producto (ej. Tipo de conector, Watts, Longitud).</p>
+          </div>
+          <button class="adm-btn adm-btn-red" type="button" id="newCategoryBtn">+ Nueva categoría</button>
+        </div>
+        <div class="cat-cards-admin" id="catCardsAdmin"></div>
+      </section>
+
+      <!-- ═════════ TAB 3: ETIQUETAS ═════════ -->
+      <section class="adm-panel" id="panelTags" role="tabpanel" aria-labelledby="tabTags" hidden>
+        <div class="adm-section-head">
+          <div>
+            <h2>Etiquetas personalizadas</h2>
+            <p>Crea badges con colores propios (ej. NUEVO, TOP VENTAS, OFERTA, CARGA RÁPIDA) para destacar modelos en la tienda.</p>
+          </div>
+          <button class="adm-btn adm-btn-red" type="button" id="newTagBtn">+ Nueva etiqueta</button>
+        </div>
+        <div class="tags-grid-admin" id="tagsGridAdmin"></div>
+      </section>
+
+      <!-- ═════════ TAB 4: DISEÑO Y VISTA PREVIA EN TIEMPO REAL ═════════ -->
+      <section class="adm-panel" id="panelDesign" role="tabpanel" aria-labelledby="tabDesign" hidden>
+        <div class="adm-section-head">
+          <div>
+            <h2>Diseño y Vista Previa en Tiempo Real</h2>
+            <p>Elige el orden en que aparece cada elemento de la tarjeta (título arriba o abajo, etiquetas, código, descripción, precio, botón) y las secciones de inicio.</p>
+          </div>
+          <button class="adm-btn adm-btn-red" type="button" id="saveDesignBtn">Guardar diseño en la tienda</button>
+        </div>
+
+        <div class="studio-grid">
+          <div class="studio-controls">
+            <div class="studio-group">
+              <h3>Orden en la tarjeta de producto</h3>
+              <div class="studio-list" id="cardLayoutList"></div>
+            </div>
+
+            <div class="studio-group">
+              <h3>Orden de secciones en Inicio</h3>
+              <div class="studio-list" id="homeSectionsList"></div>
+            </div>
+
+            <div class="studio-group">
+              <h3>Ajustes generales de tienda</h3>
+              <div class="adm-form-stack">
+                <div class="adm-field">
+                  <label for="cfgWhatsapp">WhatsApp global (código país + número)</label>
+                  <input id="cfgWhatsapp" type="text" placeholder="8619550553332" />
+                </div>
+                <div class="adm-grid-2">
+                  <div class="adm-field">
+                    <label for="cfgGridCols">Columnas en PC</label>
+                    <select id="cfgGridCols">
+                      <option value="3">3 columnas</option>
+                      <option value="4">4 columnas</option>
+                    </select>
+                  </div>
+                  <div class="adm-field">
+                    <label for="cfgImageFit">Ajuste de foto</label>
+                    <select id="cfgImageFit">
+                      <option value="contain">Completa (contain)</option>
+                      <option value="cover">Relleno (cover)</option>
+                    </select>
+                  </div>
+                </div>
+                <div class="adm-grid-2">
+                  <div class="adm-field">
+                    <label for="cfgQuoteEs">Texto botón (ES)</label>
+                    <input id="cfgQuoteEs" type="text" placeholder="Cotizar" />
+                  </div>
+                  <div class="adm-field">
+                    <label for="cfgQuoteEn">Texto botón (EN)</label>
+                    <input id="cfgQuoteEn" type="text" placeholder="Quote" />
+                  </div>
+                </div>
+                <label class="adm-check">
+                  <input id="cfgShowPcs" type="checkbox" checked />
+                  <span>
+                    <strong>Mostrar etiqueta PCS</strong>
+                    <small>Ej. “200 PCS” sobre la foto del producto.</small>
+                  </span>
+                </label>
+              </div>
+            </div>
+          </div>
+
+          <div class="studio-preview-stage">
+            <div class="preview-toolbar">
+              <div class="preview-seg" role="group" aria-label="Dispositivo">
+                <button type="button" data-studio-dev="desktop" aria-pressed="true">Escritorio</button>
+                <button type="button" data-studio-dev="mobile" aria-pressed="false">Celular (390px)</button>
+              </div>
+              <select class="adm-select" id="studioSampleProd" aria-label="Producto de ejemplo"></select>
+            </div>
+            <div class="live-device-frame" id="studioFrame"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ═════════ TAB 5: LEADS ═════════ -->
       <section class="adm-panel" id="panelLeads" role="tabpanel" aria-labelledby="tabLeads" hidden>
         <div class="adm-toolbar">
           <div class="adm-filters">
@@ -183,101 +326,235 @@ const seedProducts = toSeedCatalog();
       </section>
     </main>
 
-    <!-- ═════════ MODAL CREAR / EDITAR PRODUCTO ═════════ -->
-    <dialog class="adm-dialog" id="prodDialog" aria-labelledby="prodDialogTitle">
+    <!-- ═════════ MODAL CREAR / EDITAR PRODUCTO (CON VISTA PREVIA EN VIVO) ═════════ -->
+    <dialog class="adm-dialog adm-dialog-wide" id="prodDialog" aria-labelledby="prodDialogTitle">
       <form id="prodForm" novalidate>
         <div class="adm-dialog-head">
           <h2 id="prodDialogTitle">Nuevo producto</h2>
           <button class="adm-btn adm-btn-line adm-btn-sm" type="button" id="prodDialogClose">Cerrar</button>
         </div>
         <div class="adm-dialog-body">
-          <div class="adm-upload" id="uploadZone">
-            <img class="adm-upload-preview" id="pfPreview" src={withBase('/logo.svg')} alt="Vista previa del producto" />
+          <div class="adm-split">
+            <div class="adm-split-form">
+              <div class="adm-upload" id="uploadZone">
+                <img class="adm-upload-preview" id="pfPreview" src={withBase('/logo.svg')} alt="Vista previa del producto" />
+                <div class="adm-upload-info">
+                  <strong>Foto del producto</strong>
+                  <span>Arrastra o selecciona JPG, PNG o WebP.</span>
+                  <input id="pfFile" type="file" accept="image/*" />
+                  <span id="pfUploadStatus"></span>
+                </div>
+              </div>
+
+              <div class="adm-grid-2">
+                <div class="adm-field">
+                  <label for="pfCode">Código *</label>
+                  <input id="pfCode" name="code" type="text" placeholder="Ej. RD-6200PD" required />
+                </div>
+                <div class="adm-field">
+                  <label for="pfCat">Categoría *</label>
+                  <select id="pfCat" name="cat"></select>
+                </div>
+              </div>
+
+              <div class="adm-field">
+                <label for="pfName">Nombre del modelo *</label>
+                <input id="pfName" name="name" type="text" placeholder="Ej. Cargador turbo PD con cable Tipo C" required />
+              </div>
+
+              <!-- Estándar dinámico de la categoría seleccionada -->
+              <div class="std-box" id="pfStdBox" hidden>
+                <div class="std-box-head">
+                  <strong id="pfStdTitle">Estándar de la categoría</strong>
+                  <small>Sugerencias rápidas según la categoría elegida</small>
+                </div>
+                <div class="adm-grid-2" id="pfStdFields"></div>
+              </div>
+
+              <div class="adm-field">
+                <label for="pfSpecs">Características extra (separadas por “/” o una por línea)</label>
+                <textarea id="pfSpecs" name="specs" placeholder="Diseño compacto / Protección térmica"></textarea>
+              </div>
+
+              <div class="adm-field">
+                <label>Etiquetas del producto</label>
+                <div class="tag-picker" id="pfTagPicker"></div>
+              </div>
+
+              <div class="adm-grid-3">
+                <div class="adm-field">
+                  <label for="pfPcs">PCS por caja</label>
+                  <input id="pfPcs" name="pcs" type="number" min="0" step="1" placeholder="200" />
+                </div>
+                <div class="adm-field">
+                  <label for="pfPrice">Precio USD ($)</label>
+                  <input id="pfPrice" name="priceUsd" type="number" min="0" step="0.01" placeholder="4.50" />
+                </div>
+                <div class="adm-field">
+                  <label for="pfOrder">Orden</label>
+                  <input id="pfOrder" name="sortOrder" type="number" step="1" placeholder="0" />
+                </div>
+              </div>
+
+              <div class="adm-checks">
+                <label class="adm-check">
+                  <input id="pfStock" type="checkbox" checked />
+                  <span>
+                    <strong>En stock</strong>
+                    <small>Desmárcalo para mostrar “Agotado”.</small>
+                  </span>
+                </label>
+                <label class="adm-check">
+                  <input id="pfShowPrice" type="checkbox" />
+                  <span>
+                    <strong>Mostrar precio al público</strong>
+                    <small>Por defecto solo se cotiza por WhatsApp.</small>
+                  </span>
+                </label>
+                <label class="adm-check">
+                  <input id="pfActive" type="checkbox" checked />
+                  <span>
+                    <strong>Visible en catálogo</strong>
+                    <small>Desmárcalo para ocultarlo temporalmente.</small>
+                  </span>
+                </label>
+              </div>
+
+              <p class="adm-err" id="pfError" hidden></p>
+            </div>
+
+            <aside class="adm-split-preview" aria-label="Vista previa en tiempo real">
+              <div class="preview-toolbar">
+                <strong>Vista previa en vivo</strong>
+                <div class="preview-seg" role="group" aria-label="Tipo de vista previa">
+                  <button type="button" data-pf-mode="card" aria-pressed="true">Tarjeta</button>
+                  <button type="button" data-pf-mode="sheet" aria-pressed="false">Ficha</button>
+                </div>
+              </div>
+              <div id="pfLivePreview"></div>
+            </aside>
+          </div>
+        </div>
+        <div class="adm-dialog-foot">
+          <button class="adm-btn adm-btn-line" type="button" id="pfCancel">Cancelar</button>
+          <button class="adm-btn adm-btn-red" type="submit" id="pfSave">Guardar producto</button>
+        </div>
+      </form>
+    </dialog>
+
+    <!-- ═════════ MODAL CREAR / EDITAR CATEGORÍA Y ESTÁNDAR ═════════ -->
+    <dialog class="adm-dialog adm-dialog-wide" id="catDialog" aria-labelledby="catDialogTitle">
+      <form id="catForm" novalidate>
+        <div class="adm-dialog-head">
+          <h2 id="catDialogTitle">Nueva categoría</h2>
+          <button class="adm-btn adm-btn-line adm-btn-sm" type="button" id="catDialogClose">Cerrar</button>
+        </div>
+        <div class="adm-dialog-body">
+          <div class="adm-upload">
+            <img class="adm-upload-preview" id="cfPreview" src={withBase('/logo.svg')} alt="Portada de categoría" />
             <div class="adm-upload-info">
-              <strong>Foto del producto</strong>
-              <span>Arrastra una imagen o selecciónala desde tu PC (JPG, PNG o WebP).</span>
-              <input id="pfFile" type="file" accept="image/*" />
-              <span id="pfUploadStatus"></span>
+              <strong>Foto de portada</strong>
+              <span>Sube una imagen o escribe la ruta/URL.</span>
+              <input id="cfFile" type="file" accept="image/*" />
+              <input id="cfCoverUrl" type="text" placeholder="/img/RD-6146C.webp" />
+            </div>
+          </div>
+
+          <div class="adm-grid-3">
+            <div class="adm-field">
+              <label for="cfLabel">Nombre (ES) *</label>
+              <input id="cfLabel" type="text" placeholder="Ej. Power Banks" required />
+            </div>
+            <div class="adm-field">
+              <label for="cfLabelEn">Nombre (EN)</label>
+              <input id="cfLabelEn" type="text" placeholder="Ej. Power Banks" />
+            </div>
+            <div class="adm-field">
+              <label for="cfSlug">Slug (URL)</label>
+              <input id="cfSlug" type="text" placeholder="power-banks" />
             </div>
           </div>
 
           <div class="adm-grid-2">
             <div class="adm-field">
-              <label for="pfCode">Código *</label>
-              <input id="pfCode" name="code" type="text" placeholder="Ej. RD-6200PD" required />
+              <label for="cfBlurb">Descripción corta (ES)</label>
+              <input id="cfBlurb" type="text" placeholder="Baterías portátiles de carga rápida." />
             </div>
             <div class="adm-field">
-              <label for="pfCat">Categoría *</label>
-              <select id="pfCat" name="cat">
-                <option value="cargadores">Cargadores</option>
-                <option value="cables">Cables</option>
-                <option value="audifonos">Audífonos</option>
-                <option value="otros">Otros</option>
-              </select>
+              <label for="cfBlurbEn">Descripción corta (EN)</label>
+              <input id="cfBlurbEn" type="text" placeholder="Fast-charging portable batteries." />
             </div>
           </div>
 
-          <div class="adm-field">
-            <label for="pfName">Nombre del modelo *</label>
-            <input id="pfName" name="name" type="text" placeholder="Ej. Cargador turbo PD con cable Tipo C" required />
-          </div>
+          <label class="adm-check">
+            <input id="cfActive" type="checkbox" checked />
+            <span>
+              <strong>Categoría activa en tienda</strong>
+              <small>Aparecerá en el menú principal, móvil y página de inicio.</small>
+            </span>
+          </label>
 
-          <div class="adm-field">
-            <label for="pfSpecs">Especificaciones (separadas por “/” o una por línea)</label>
-            <textarea id="pfSpecs" name="specs" placeholder="45W / PD / Cable Tipo C 1.2m"></textarea>
-          </div>
-
-          <div class="adm-grid-3">
-            <div class="adm-field">
-              <label for="pfPcs">PCS por caja</label>
-              <input id="pfPcs" name="pcs" type="number" min="0" step="1" placeholder="200" />
+          <div class="std-box">
+            <div class="std-box-head">
+              <div>
+                <strong>Estándar de especificaciones</strong>
+                <small style="display:block">Define qué campos técnicos aparecen al crear un producto de esta categoría.</small>
+              </div>
+              <button class="adm-btn adm-btn-ink adm-btn-sm" type="button" id="cfAddSpecBtn">+ Agregar campo</button>
             </div>
-            <div class="adm-field">
-              <label for="pfPrice">Precio USD ($)</label>
-              <input id="pfPrice" name="priceUsd" type="number" min="0" step="0.01" placeholder="4.50" />
-            </div>
-            <div class="adm-field">
-              <label for="pfOrder">Orden</label>
-              <input id="pfOrder" name="sortOrder" type="number" step="1" placeholder="0" />
-            </div>
+            <div id="cfSpecRows" class="adm-form-stack"></div>
           </div>
 
-          <div class="adm-checks">
-            <label class="adm-check">
-              <input id="pfStock" type="checkbox" checked />
-              <span>
-                <strong>En stock</strong>
-                <small>Desmárcalo para mostrar “Agotado”.</small>
-              </span>
-            </label>
-            <label class="adm-check">
-              <input id="pfNew" type="checkbox" />
-              <span>
-                <strong>Nuevo ingreso</strong>
-                <small>Muestra la etiqueta roja “NUEVO”.</small>
-              </span>
-            </label>
-            <label class="adm-check">
-              <input id="pfShowPrice" type="checkbox" />
-              <span>
-                <strong>Mostrar precio al público</strong>
-                <small>Por defecto solo se cotiza por WhatsApp.</small>
-              </span>
-            </label>
-            <label class="adm-check">
-              <input id="pfActive" type="checkbox" checked />
-              <span>
-                <strong>Visible en catálogo</strong>
-                <small>Desmárcalo para ocultarlo temporalmente.</small>
-              </span>
-            </label>
-          </div>
-
-          <p class="adm-err" id="pfError" hidden></p>
+          <p class="adm-err" id="cfError" hidden></p>
         </div>
         <div class="adm-dialog-foot">
-          <button class="adm-btn adm-btn-line" type="button" id="pfCancel">Cancelar</button>
-          <button class="adm-btn adm-btn-red" type="submit" id="pfSave">Guardar producto</button>
+          <button class="adm-btn adm-btn-line" type="button" id="cfCancel">Cancelar</button>
+          <button class="adm-btn adm-btn-red" type="submit" id="cfSave">Guardar categoría</button>
+        </div>
+      </form>
+    </dialog>
+
+    <!-- ═════════ MODAL CREAR / EDITAR ETIQUETA ═════════ -->
+    <dialog class="adm-dialog" id="tagDialog" aria-labelledby="tagDialogTitle">
+      <form id="tagForm" novalidate>
+        <div class="adm-dialog-head">
+          <h2 id="tagDialogTitle">Nueva etiqueta</h2>
+          <button class="adm-btn adm-btn-line adm-btn-sm" type="button" id="tagDialogClose">Cerrar</button>
+        </div>
+        <div class="adm-dialog-body">
+          <div style="display:flex;align-items:center;gap:0.75rem;padding:0.85rem;border-radius:14px;background:var(--surface);border:1px solid var(--line)">
+            <span style="font-size:0.84rem;font-weight:600;color:var(--ink-2)">Vista previa:</span>
+            <span class="tag-pill-preview" id="tfPreview" style="background:#e10f1a;color:#ffffff">NUEVO</span>
+          </div>
+          <div class="adm-grid-2">
+            <div class="adm-field">
+              <label for="tfName">Nombre (ES) *</label>
+              <input id="tfName" type="text" placeholder="Ej. OFERTA" required />
+            </div>
+            <div class="adm-field">
+              <label for="tfNameEn">Nombre (EN)</label>
+              <input id="tfNameEn" type="text" placeholder="Ej. SALE" />
+            </div>
+          </div>
+          <div class="color-pair">
+            <label class="color-field">
+              <input id="tfBg" type="color" value="#e10f1a" />
+              <span>Color de fondo</span>
+            </label>
+            <label class="color-field">
+              <input id="tfText" type="color" value="#ffffff" />
+              <span>Color de texto</span>
+            </label>
+          </div>
+          <label class="adm-check">
+            <input id="tfActive" type="checkbox" checked />
+            <span><strong>Etiqueta activa</strong><small>Visible en las tarjetas de la tienda.</small></span>
+          </label>
+          <p class="adm-err" id="tfError" hidden></p>
+        </div>
+        <div class="adm-dialog-foot">
+          <button class="adm-btn adm-btn-line" type="button" id="tfCancel">Cancelar</button>
+          <button class="adm-btn adm-btn-red" type="submit" id="tfSave">Guardar etiqueta</button>
         </div>
       </form>
     </dialog>

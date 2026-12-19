@@ -1,0 +1,144 @@
+---
+import Base from '../../layouts/Base.astro';
+import EarlyAccessForm from '../../components/EarlyAccessForm.astro';
+import { HEX, generalMsg, toSeedCatalog } from '../../lib/catalog';
+import { withBase } from '../../lib/url';
+import { waLink, WHATSAPP_NUMBER } from '../../config';
+
+const seedProducts = toSeedCatalog();
+---
+
+<Base
+  title="Catálogo · REDD"
+  description="Catálogo REDD: explora los modelos y cotiza por WhatsApp."
+  active="catalogo"
+>
+  <section class="catalog page-top" aria-labelledby="catTitle">
+    <div class="wrap catalog-head">
+      <div>
+        <nav class="crumbs" aria-label="Ruta">
+          <a href={withBase('/')} data-i18n="nav.home">Inicio</a>
+          <span aria-hidden="true">/</span>
+          <span id="catCrumb">Catálogo</span>
+        </nav>
+        <h1 id="catTitle" class="page-title">Catálogo</h1>
+        <p id="catBlurb">Explora los modelos disponibles y cotiza directo por WhatsApp.</p>
+      </div>
+      <div class="count" aria-live="polite"><b id="countNum">0</b><span data-i18n="home.models">modelos</span></div>
+    </div>
+
+    <div class="toolbar">
+      <div class="wrap">
+        <nav class="chips" id="catChips" aria-label="Categorías"></nav>
+        <label class="search">
+          <span class="sr-only" data-i18n="cat.searchLabel">Buscar por código o nombre</span>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+          <input id="q" type="search" placeholder="Buscar RD-2087C, cable…" data-i18n-placeholder="cat.searchPlaceholder" autocomplete="off" spellcheck="false" />
+          <kbd aria-hidden="true">/</kbd>
+        </label>
+      </div>
+    </div>
+
+    <div class="wrap">
+      <ul class="grid" id="grid"></ul>
+
+      <div class="empty" id="empty" role="status">
+        <svg class="hexo" viewBox="-4 -4 108 98" fill="none"><polygon points={HEX} stroke="currentColor" stroke-width="3" stroke-linejoin="round" /></svg>
+        <h3><span data-i18n="cat.emptyPrefix">No encontramos “</span><span id="emptyQ"></span><span data-i18n="cat.emptySuffix">”</span></h3>
+        <p data-i18n="cat.emptyDesc">Revisa el código o prueba con una palabra más corta. También podemos avisarte cuando ingrese este modelo.</p>
+        <form class="empty-notify" id="emptyNotifyForm" novalidate>
+          <input id="emptyNotifyWa" type="tel" placeholder="Tu WhatsApp (ej. +51 999 000 000)" data-i18n-placeholder="cat.notifyPlaceholder" aria-label="Tu número de WhatsApp" data-i18n-aria="cat.notifyAria" required />
+          <button class="btn btn-red" type="submit" id="emptyNotifyBtn" data-i18n="cat.notifyBtn">Avísame</button>
+        </form>
+        <p class="empty-notify-msg" id="emptyNotifyMsg" hidden></p>
+        <div class="hero-actions" style="justify-content:center">
+          <button class="btn btn-ink" type="button" id="clear" data-i18n="cat.clear">Limpiar búsqueda</button>
+          <a class="btn btn-line" id="emptyWa" data-wa-general href={waLink(generalMsg)} target="_blank" rel="noopener" data-i18n="cat.askWa">Preguntar por WhatsApp</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="vip-strip" aria-label="Lista VIP de novedades">
+    <div class="wrap">
+      <div class="vip-strip-inner">
+        <div>
+          <span class="vip-eyebrow"><span class="vip-dot" aria-hidden="true"></span><span data-i18n="vip.eyebrow">Acceso anticipado</span></span>
+          <h2 data-i18n="vip.stripTitle">¿Quieres enterarte antes que nadie cuando lleguen nuevos modelos?</h2>
+        </div>
+        <button class="btn btn-red" type="button" id="openVipModal">
+          <span data-i18n="vip.stripBtn">Unirme a la lista VIP</span>
+          <svg class="arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <section class="closing" id="contacto" aria-labelledby="closeTitle">
+    <svg class="hex-deco" viewBox="-4 -4 108 98" aria-hidden="true"><polygon points={HEX} fill="currentColor" stroke="currentColor" stroke-width="6" stroke-linejoin="round" /></svg>
+    <div class="wrap">
+      <h2 id="closeTitle" data-i18n="close.catTitle">¿No ves tu modelo?</h2>
+      <p data-i18n="close.catDesc">Escríbenos con el código y te respondemos por WhatsApp.</p>
+      <a class="btn btn-white" data-wa-general href={waLink(generalMsg)} target="_blank" rel="noopener">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/></svg>
+        <span data-i18n="close.cta">Escribir por WhatsApp</span>
+      </a>
+    </div>
+  </section>
+
+  <dialog slot="after" class="sheet" id="sheet" aria-labelledby="shCode">
+    <div class="sheet-inner">
+      <button class="sheet-close" type="button" id="shClose" aria-label="Cerrar" data-i18n-aria="sheet.close">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
+      </button>
+      <div class="sheet-media">
+        <span class="hexbg" aria-hidden="true"><svg viewBox="-4 -4 108 98"><polygon points={HEX} fill="#fdeced" stroke="#fdeced" stroke-width="6" stroke-linejoin="round" /></svg></span>
+        <button
+          type="button"
+          class="sheet-zoom-trigger"
+          id="shZoom"
+          aria-label="Ampliar foto en pantalla completa"
+          data-i18n-aria="sheet.zoomAria"
+        >
+          <span id="shSlot" style="display:contents"></span>
+          <span class="sheet-zoom-hint" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/><path d="M11 8v6M8 11h6"/></svg>
+            <span data-i18n="sheet.zoom">Ampliar</span>
+          </span>
+        </button>
+      </div>
+      <div class="sheet-body">
+        <span class="cat" id="shCat"></span>
+        <h3 id="shCode"></h3>
+        <p class="nm" id="shName"></p>
+        <ul class="sheet-specs" id="shSpecs"></ul>
+      </div>
+      <div class="sheet-foot">
+        <a class="btn btn-red" id="shWa" href="#" target="_blank" rel="noopener">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/></svg>
+          <span data-i18n="sheet.cta">Cotizar este modelo</span>
+        </a>
+        <small data-i18n="sheet.note">Se abre WhatsApp con el código del modelo ya escrito.</small>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog slot="after" class="vip-dialog" id="vipDialog" aria-labelledby="vipDialogTitle">
+    <div class="vip-dialog-inner">
+      <button class="sheet-close" type="button" id="vipClose" aria-label="Cerrar" data-i18n-aria="sheet.close">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
+      </button>
+      <span class="vip-eyebrow"><span class="vip-dot" aria-hidden="true"></span><span data-i18n="vip.eyebrow">Acceso anticipado</span></span>
+      <h2 id="vipDialogTitle" data-i18n="vip.dialogTitle">Recibe los nuevos ingresos antes que nadie.</h2>
+      <p class="vip-dialog-lead" data-i18n="vip.dialogLead">Déjanos tu WhatsApp y te enviaremos fotos y códigos apenas lleguen.</p>
+      <EarlyAccessForm source="modal_categoria" idPrefix="dyn-vip" compact={true} />
+    </div>
+  </dialog>
+
+  <script slot="after" define:vars={{ WA: WHATSAPP_NUMBER, CAT_ID: '', SEED: seedProducts }}>
+    window.__REDD = { WA, CAT_ID, SEED };
+  </script>
+  <script>
+    import '../../scripts/catalog';
+  </script>
+</Base>

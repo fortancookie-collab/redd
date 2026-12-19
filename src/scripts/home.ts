@@ -1,5 +1,8 @@
 import { animate, inView, stagger, spring } from 'motion';
+import { categoryHref } from '../lib/cms-defaults';
 import { getLang, t, translateProductText } from '../lib/i18n';
+import { loadCategories, loadProducts, loadSiteSettings } from '../lib/store';
+import { withBase } from '../lib/url';
 import { initEarlyAccessForms } from './early-access';
 
 initEarlyAccessForms();
@@ -162,3 +165,89 @@ function syncHomeLang() {
 }
 syncHomeLang();
 window.addEventListener('redd:langchange', syncHomeLang);
+
+/* ───────── sincronización CMS en inicio ───────── */
+const esc = (s: string) =>
+  s
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+
+const HEX_HOME = '100,45 75,88 25,88 0,45 25,2 75,2';
+
+(async () => {
+  try {
+    const [categories, settings, products] = await Promise.all([
+      loadCategories(),
+      loadSiteSettings(),
+      loadProducts(),
+    ]);
+
+    // 1. Orden y visibilidad de secciones de inicio
+    const mainEl = document.getElementById('main');
+    const sectionMap: Record<string, HTMLElement | null> = {
+      hero: document.getElementById('hero'),
+      categories: document.getElementById('categorias'),
+      vip: document.getElementById('novedades'),
+      closing: document.getElementById('contacto'),
+    };
+    if (mainEl && Array.isArray(settings.homeSections)) {
+      for (const block of settings.homeSections) {
+        const el = sectionMap[block.id];
+        if (!el) continue;
+        el.hidden = !block.visible;
+        mainEl.appendChild(el);
+      }
+    }
+
+    // 2. Renderizar tarjetas de categorías dinámicas
+    const catsUl = document.querySelector<HTMLElement>('.cats');
+    const totalEl = document.querySelector<HTMLElement>('.catalog-head .count b');
+    if (catsUl && categories.length > 0) {
+      const counts = new Map<string, number>();
+      for (const p of products) {
+        counts.set(p.cat, (counts.get(p.cat) ?? 0) + 1);
+      }
+      if (totalEl && products.length > 0) {
+        totalEl.textContent = String(products.length);
+      }
+
+      const renderCats = () => {
+        const lang = getLang();
+        catsUl.innerHTML = categories
+          .map((c) => {
+            const label = lang === 'en' ? c.labelEn || c.label : c.label;
+            const blurb = lang === 'en' ? c.blurbEn || c.blurb : c.blurb;
+            const img = c.coverUrl || withBase(c.coverImage || '/logo.svg');
+            const n = counts.get(c.slug) ?? 0;
+            return `
+              <li>
+                <a class="cat-card" href="${esc(categoryHref(c.slug))}">
+                  <span class="hexbg" aria-hidden="true">
+                    <svg viewBox="-4 -4 108 98"><polygon points="${HEX_HOME}" fill="#fdeced" stroke="#fdeced" stroke-width="6" stroke-linejoin="round" /></svg>
+                  </span>
+                  <span class="photo">
+                    <img src="${esc(img)}" alt="${esc(label)}" loading="lazy" decoding="async" width="500" height="500" />
+                  </span>
+                  <span class="cat-info">
+                    <span class="cat-name">${esc(label)}</span>
+                    <span class="cat-blurb">${esc(blurb)}</span>
+                    <span class="cat-count" data-cat-count="${n}">${esc(t('home.modelCount', { n }, lang))}
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+                    </span>
+                  </span>
+                </a>
+              </li>
+            `;
+          })
+          .join('');
+      };
+
+      renderCats();
+      window.addEventListener('redd:langchange', renderCats);
+    }
+  } catch {
+    // Mantener HTML estático si hay error
+  }
+})();

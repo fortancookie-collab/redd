@@ -63,6 +63,8 @@ export const toSeedCatalog = (items: Item[] = list) =>
     featured: false,
     sortOrder: idx,
     active: true,
+    tags: [] as string[],
+    specValues: {} as Record<string, string>,
     w: p.w,
     h: p.h,
   }));
