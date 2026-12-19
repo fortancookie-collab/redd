@@ -1,5 +1,5 @@
 import { categoryHref } from '../lib/cms-defaults';
-import { applyTranslations, getLang, setLang, t, type Lang } from '../lib/i18n';
+import { applyTranslations, getLang, setLang, t, type I18nKey, type Lang } from '../lib/i18n';
 import { loadCategories, loadProducts, loadSiteSettings } from '../lib/store';
 
 const esc = (s: string) =>
@@ -104,6 +104,67 @@ const initMobileMenu = () => {
   });
 };
 
+const refreshClosingQuotes = () => {
+  const lang = getLang();
+  const waNum = window.__REDD?.WA || '8619550553332';
+  document.querySelectorAll<HTMLFormElement>('form[data-closing-quote]').forEach((form) => {
+    const activeBtn =
+      form.querySelector<HTMLButtonElement>('.cq-qty.is-active') ??
+      form.querySelector<HTMLButtonElement>('.cq-qty');
+    const qtyKey = (activeBtn?.dataset.qtyKey || 'close.qty1') as I18nKey;
+    const qty = t(qtyKey, undefined, lang);
+    const modelInput = form.querySelector<HTMLInputElement>('input[name="model"]');
+    const model = modelInput?.value.trim() || '';
+    const msg = model
+      ? t('close.waWithModel', { qty, model }, lang)
+      : t('close.waNoModel', { qty }, lang);
+
+    const preview = form.querySelector<HTMLElement>('[data-cq-preview]');
+    if (preview) preview.textContent = `“${msg}”`;
+
+    const link = form.querySelector<HTMLAnchorElement>('[data-cq-link]');
+    if (link) {
+      link.href = `https://wa.me/${waNum}?text=${encodeURIComponent(msg)}`;
+    }
+  });
+};
+
+const initClosingQuote = () => {
+  const forms = Array.from(document.querySelectorAll<HTMLFormElement>('form[data-closing-quote]'));
+  if (!forms.length) return;
+
+  forms.forEach((form) => {
+    if (form.dataset.cqBound === '1') return;
+    form.dataset.cqBound = '1';
+
+    const qtyBtns = Array.from(form.querySelectorAll<HTMLButtonElement>('.cq-qty'));
+    qtyBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        qtyBtns.forEach((b) => {
+          const active = b === btn;
+          b.classList.toggle('is-active', active);
+          b.setAttribute('aria-pressed', String(active));
+        });
+        refreshClosingQuotes();
+      });
+    });
+
+    const modelInput = form.querySelector<HTMLInputElement>('input[name="model"]');
+    modelInput?.addEventListener('input', refreshClosingQuotes);
+    modelInput?.addEventListener('change', refreshClosingQuotes);
+
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      refreshClosingQuotes();
+      const link = form.querySelector<HTMLAnchorElement>('[data-cq-link]');
+      link?.click();
+    });
+  });
+
+  window.addEventListener('redd:langchange', refreshClosingQuotes);
+  refreshClosingQuotes();
+};
+
 const syncDynamicNav = async () => {
   try {
     const [categories, settings, products] = await Promise.all([
@@ -115,6 +176,16 @@ const syncDynamicNav = async () => {
     if (settings.whatsappNumber && window.__REDD) {
       window.__REDD.WA = settings.whatsappNumber;
       applyTranslations(getLang());
+      refreshClosingQuotes();
+    }
+
+    if (products.length) {
+      const optionsHtml = products
+        .map((p) => `<option value="${esc(p.code)}">${esc(p.code)} · ${esc(p.name)}</option>`)
+        .join('');
+      document.querySelectorAll<HTMLDataListElement>('datalist[data-cq-codes]').forEach((dl) => {
+        dl.innerHTML = optionsHtml;
+      });
     }
 
     const counts = new Map<string, number>();
@@ -160,4 +231,5 @@ const syncDynamicNav = async () => {
 initLang();
 initDropdowns();
 initMobileMenu();
+initClosingQuote();
 syncDynamicNav();

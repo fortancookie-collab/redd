@@ -1,6 +1,7 @@
 ---
 import Base from '../layouts/Base.astro';
 import EarlyAccessForm from '../components/EarlyAccessForm.astro';
+import ClosingQuote from '../components/ClosingQuote.astro';
 import { list, byCat, SECTIONS, HEX, generalMsg } from '../lib/catalog';
 import { withBase } from '../lib/url';
 import { waLink, WHATSAPP_NUMBER } from '../config';
@@ -170,17 +171,7 @@ const cards = SECTIONS.map((s) => ({
   </section>
 
   <!-- ═════════ CIERRE ═════════ -->
-  <section class="closing" id="contacto" aria-labelledby="closeTitle">
-    <svg class="hex-deco" viewBox="-4 -4 108 98" aria-hidden="true"><polygon points={HEX} fill="currentColor" stroke="currentColor" stroke-width="6" stroke-linejoin="round" /></svg>
-    <div class="wrap">
-      <h2 id="closeTitle" data-i18n="close.homeTitle">¿Listo para armar tu pedido?</h2>
-      <p data-i18n="close.homeDesc">Escríbenos con el código del modelo y te respondemos por WhatsApp.</p>
-      <a class="btn btn-white" data-wa-general href={waLink(generalMsg)} target="_blank" rel="noopener">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/></svg>
-        <span data-i18n="close.cta">Escribir por WhatsApp</span>
-      </a>
-    </div>
-  </section>
+  <ClosingQuote variant="home" idPrefix="home-cq" />
 
   <script
     slot="after"

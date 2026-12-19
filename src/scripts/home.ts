@@ -194,7 +194,7 @@ function observeCategoryCards() {
 observeCategoryCards();
 
 if (!reduced) {
-  const cl = $$('.vip-card, .closing h2, .closing p, .closing .btn, .catalog-head > *');
+  const cl = $$('.vip-card, .closing-card, .catalog-head > *');
   cl.forEach((e) => {
     e.style.opacity = '0';
     e.style.transform = 'translateY(34px)';

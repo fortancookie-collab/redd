@@ -427,7 +427,7 @@ function observeCatalogItems(forceReset = false) {
 }
 
 if (!reduced) {
-  const cl = $$('.vip-strip-inner, .closing h2, .closing p, .closing .btn, .catalog-head > *');
+  const cl = $$('.vip-strip-inner, .closing-card, .catalog-head > *');
   cl.forEach((e) => {
     e.style.opacity = '0';
     e.style.transform = 'translateY(30px)';
