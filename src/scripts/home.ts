@@ -124,32 +124,126 @@ if (!reduced) {
   addEventListener('scroll', () => !raf && (raf = requestAnimationFrame(loop)), { passive: true });
 }
 
-/* ───────── aparición al hacer scroll ───────── */
-if (!reduced) {
-  const cards = $$('.cat-card');
+/* ───────── aparición lenta y escalonada al hacer scroll ───────── */
+let categoriesRevealed = false;
+let catsObserver: IntersectionObserver | null = null;
+
+function observeCategoryCards() {
+  const catsWrap = document.querySelector<HTMLElement>('.cats');
+  const cards = $$('.cats .cat-card');
+  if (!catsWrap || !cards.length) return;
+
+  if (catsObserver) {
+    catsObserver.disconnect();
+    catsObserver = null;
+  }
+
+  if (reduced || categoriesRevealed) {
+    cards.forEach((c) => {
+      c.style.opacity = '';
+      c.style.transform = '';
+    });
+    return;
+  }
+
   cards.forEach((c) => {
     c.style.opacity = '0';
-    c.style.transform = 'translateY(30px)';
+    c.style.transform = 'translateY(46px) scale(0.95)';
   });
-  inView(
-    cards,
-    (el) => {
-      animate(el, { opacity: 1, y: 0 }, { duration: 0.9, ease: EASE });
+
+  const revealAll = () => {
+    if (categoriesRevealed) return;
+    categoriesRevealed = true;
+    catsObserver?.disconnect();
+    catsObserver = null;
+    cards.forEach((c, idx) => {
+      const anim = animate(
+        c,
+        { opacity: [0, 1], y: [46, 0], scale: [0.95, 1] },
+        { duration: 1.1, ease: EASE, delay: idx * 0.14 },
+      );
+      anim.finished
+        .then(() => {
+          c.style.opacity = '';
+          c.style.transform = '';
+        })
+        .catch(() => {
+          c.style.opacity = '';
+          c.style.transform = '';
+        });
+    });
+  };
+
+  const rect = catsWrap.getBoundingClientRect();
+  if (rect.top < innerHeight * 0.92 && rect.bottom > 0) {
+    revealAll();
+    return;
+  }
+
+  catsObserver = new IntersectionObserver(
+    (entries) => {
+      if (entries.some((e) => e.isIntersecting)) {
+        revealAll();
+      }
     },
-    { margin: '0px 0px -8% 0px' },
+    { threshold: 0.12, rootMargin: '0px 0px -6% 0px' },
   );
+  catsObserver.observe(catsWrap);
+}
+
+observeCategoryCards();
+
+if (!reduced) {
   const cl = $$('.vip-card, .closing h2, .closing p, .closing .btn, .catalog-head > *');
   cl.forEach((e) => {
     e.style.opacity = '0';
-    e.style.transform = 'translateY(24px)';
+    e.style.transform = 'translateY(34px)';
   });
   inView(
     cl,
     (el) => {
-      animate(el, { opacity: 1, y: 0 }, { duration: 0.9, ease: EASE, delay: 0.05 });
+      const anim = animate(
+        el,
+        { opacity: [0, 1], y: [34, 0] },
+        { duration: 1.1, ease: EASE, delay: 0.06 },
+      );
+      anim.finished
+        .then(() => {
+          (el as HTMLElement).style.opacity = '';
+          (el as HTMLElement).style.transform = '';
+        })
+        .catch(() => {});
     },
-    { margin: '0px 0px -10% 0px' },
+    { margin: '0px 0px -8% 0px' },
   );
+
+  const perks = $$('.vip-perks li');
+  perks.forEach((p) => {
+    p.style.opacity = '0';
+    p.style.transform = 'translateY(18px)';
+  });
+  const perksWrap = document.querySelector<HTMLElement>('.vip-perks');
+  if (perksWrap && perks.length) {
+    inView(
+      perksWrap,
+      () => {
+        perks.forEach((p, idx) => {
+          const anim = animate(
+            p,
+            { opacity: [0, 1], y: [18, 0] },
+            { duration: 0.9, ease: EASE, delay: 0.18 + idx * 0.1 },
+          );
+          anim.finished
+            .then(() => {
+              p.style.opacity = '';
+              p.style.transform = '';
+            })
+            .catch(() => {});
+        });
+      },
+      { margin: '0px 0px -8% 0px' },
+    );
+  }
 }
 
 /* ───────── actualización por idioma ───────── */
@@ -242,6 +336,7 @@ const HEX_HOME = '100,45 75,88 25,88 0,45 25,2 75,2';
             `;
           })
           .join('');
+        observeCategoryCards();
       };
 
       renderCats();

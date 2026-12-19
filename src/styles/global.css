@@ -2541,3 +2541,85 @@ dialog.vip-dialog {
   padding: 0.5rem;
   background: var(--tile);
 }
+
+/* ───────── animaciones suaves y cambio de color en hover ───────── */
+.cat-card {
+  transition: transform 0.55s var(--ease), box-shadow 0.55s var(--ease);
+}
+.cat-info {
+  transition: background-color 0.45s var(--ease), color 0.45s var(--ease);
+}
+.cat-name,
+.cat-blurb,
+.cat-count {
+  transition: color 0.4s var(--ease);
+}
+.card-tag-pill,
+.badge-new {
+  transition:
+    transform 0.3s var(--ease),
+    background-color 0.3s var(--ease),
+    color 0.3s var(--ease),
+    box-shadow 0.3s var(--ease);
+}
+.chips .chip {
+  transition:
+    transform 0.3s var(--ease),
+    background-color 0.3s var(--ease),
+    color 0.3s var(--ease),
+    border-color 0.3s var(--ease),
+    box-shadow 0.3s var(--ease);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .cat-card:hover {
+    transform: translateY(-6px);
+    box-shadow: 0 26px 50px -24px rgba(225, 15, 26, 0.28);
+  }
+  .cat-card:hover .cat-info {
+    background: var(--ink);
+  }
+  .cat-card:hover .cat-name {
+    color: #fff;
+  }
+  .cat-card:hover .cat-blurb {
+    color: #c9c9d0;
+  }
+  .cat-card:hover .cat-count {
+    color: #ff4d55;
+  }
+  .cat-card:hover .cat-count svg {
+    translate: 6px 0;
+  }
+
+  .item:hover .card-tag-pill,
+  .item:hover .badge-new {
+    transform: translateY(-2px) scale(1.04);
+    box-shadow: 0 8px 18px -6px rgba(18, 18, 20, 0.28);
+  }
+  .card-tag-pill:hover {
+    background: var(--ink) !important;
+    color: #fff !important;
+  }
+  .badge-new:hover {
+    background: var(--ink);
+    color: #fff;
+  }
+  .chips .chip:not([aria-current='page']):hover {
+    background: var(--red-tint);
+    color: var(--red-deep);
+    border-color: rgba(225, 15, 26, 0.28);
+    transform: translateY(-2px);
+    box-shadow: 0 8px 20px -12px rgba(225, 15, 26, 0.38);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cat-card,
+  .cat-info,
+  .card-tag-pill,
+  .badge-new,
+  .chips .chip {
+    transition: none;
+  }
+}
